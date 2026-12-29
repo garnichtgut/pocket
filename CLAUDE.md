@@ -46,4 +46,5 @@ Code, den der Nutzer nicht erklären könnte, kurz erklären, wenn er danach fra
 - App: https://garnichtgut.github.io/pocket/
 - Fundament vom Nutzer freigegeben (iPhone ungetestet). Regler rastet, Gewichtung liegt auf der Startseite.
 - 2 fertig: Sticking. Inhaltstypen liegen in `js/typen/`.
-- Nächster Bauschritt: 3.
+- 3 fertig: YouTube mit Loop und Tempo in 5-%-Schritten. Automatisierte Browser bekommen von YouTube nur etwa die ersten 40 bis 60 Sekunden, Loops im Test daher an den Anfang legen.
+- Nächster Bauschritt: 4.

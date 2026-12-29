@@ -121,6 +121,12 @@ export async function erstelleStore(db, { jetzt = Date.now, neueId = () => crypt
       if (fehler) throw new Error(fehler);
       return sichereUebung(uebung);
     },
+    // Beim Üben Eingestelltes (Tempo, BPM) für das nächste Mal merken.
+    async merkeInhalt(id, teil) {
+      const uebung = uebungen.get(id);
+      if (!uebung || uebung.geloescht || Object.entries(teil).every(([k, v]) => uebung.inhalt[k] === v)) return;
+      await sichereUebung({ ...uebung, inhalt: { ...uebung.inhalt, ...teil } });
+    },
     async loescheUebung(id) {
       const uebung = uebungen.get(id);
       if (uebung) await sichereUebung({ ...uebung, geloescht: true });

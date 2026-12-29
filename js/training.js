@@ -81,6 +81,13 @@ export function erstelleTraining(store, neuZeichnen) {
       sichereJetzt();
       beimTick(); // nicht neu zeichnen: Video und Click sollen weiterlaufen können
     },
+    // Eingestelltes Tempo gehört zum Eintrag dieser Übung.
+    setzeBpm(bpm) {
+      const s = lauf && schritt(lauf);
+      if (!s || s.uebung.typ !== 'metronom') return;
+      const uebung = { ...s.uebung, inhalt: { ...s.uebung.inhalt, bpm } };
+      lauf = { ...lauf, schritte: lauf.schritte.map(x => (x === s ? { ...s, uebung } : x)) };
+    },
     async weiter() {
       // Schutz vor doppeltem Tippen: überspringt sonst eine ganze Übung.
       if (!lauf || Date.now() - gewechseltUm < 700) return;

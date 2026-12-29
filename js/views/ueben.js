@@ -96,7 +96,7 @@ function uebeansicht(app) {
   const lauf = training.lauf();
   const s = schritt(lauf);
   const danach = lauf.schritte[lauf.index + 1];
-  const inhalt = typ(s.uebung.typ).zeige(s.uebung, app.ablage, store);
+  const inhalt = typ(s.uebung.typ).zeige(s.uebung, app.ablage, store, training);
   const pauseknopf = h('button', { type: 'button', class: 'btn gross', onclick: () => training.pause() });
   let pausiert = null;
   const uhr = h('div', { class: 'uhr', role: 'timer' });

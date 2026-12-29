@@ -4,6 +4,7 @@
 //   zeige(uebung, ablage) { el, pause?(an), ende?() } für die Übeansicht
 import { frei } from './frei.js';
 import { sticking } from './sticking.js';
+import { youtube } from './youtube.js';
 
-const typen = { sticking, frei };
+const typen = { sticking, youtube, frei };
 export const typ = id => typen[id] ?? frei;
