@@ -57,3 +57,26 @@ grant execute on function public.abgleich(jsonb, bigint) to authenticated;
 create or replace function public.wach() returns int language sql security invoker set search_path = '' as 'select 1';
 revoke all on function public.wach() from public;
 grant execute on function public.wach() to anon, authenticated;
+
+-- Dateispeicher: privat, höchstens 20 MB pro Datei, nur Bilder und PDF.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('dateien', 'dateien', false, 20971520, array['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+-- Jeder Account hat einen eigenen Ordner, benannt nach seiner ID, mit höchstens 100 Dateien.
+create or replace function public.dateien_anzahl() returns bigint
+language sql stable security definer set search_path = '' as $$
+  select count(*) from storage.objects where bucket_id = 'dateien' and split_part(name, '/', 1) = auth.uid()::text
+$$;
+revoke all on function public.dateien_anzahl() from public, anon;
+grant execute on function public.dateien_anzahl() to authenticated;
+
+drop policy if exists "eigene Dateien lesen" on storage.objects;
+create policy "eigene Dateien lesen" on storage.objects for select to authenticated
+  using (bucket_id = 'dateien' and split_part(name, '/', 1) = (select auth.uid())::text);
+drop policy if exists "eigene Dateien anlegen" on storage.objects;
+create policy "eigene Dateien anlegen" on storage.objects for insert to authenticated
+  with check (bucket_id = 'dateien' and split_part(name, '/', 1) = (select auth.uid())::text and (select public.dateien_anzahl()) < 100);
+drop policy if exists "eigene Dateien loeschen" on storage.objects;
+create policy "eigene Dateien loeschen" on storage.objects for delete to authenticated
+  using (bucket_id = 'dateien' and split_part(name, '/', 1) = (select auth.uid())::text);

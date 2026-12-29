@@ -40,3 +40,9 @@ test('Alle Icons aus dem Manifest existieren', () => {
     assert.ok(existsSync(new URL(`../${src}`, import.meta.url)), src);
   }
 });
+
+test('PDF-Anzeige: Version im Service Worker passt zur Datei', () => {
+  const version = read('vendor/pdfjs/VERSION').trim();
+  assert.ok(read('sw.js').includes(`'pocket-pdfjs-${version}'`));
+  for (const f of ['pdf.min.mjs', 'pdf.worker.min.mjs']) assert.ok(read(`vendor/pdfjs/${f}`).includes(version), f);
+});

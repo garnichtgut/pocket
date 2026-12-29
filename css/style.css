@@ -227,3 +227,17 @@ dialog .punkte i { width: .5rem; height: .5rem; border-width: 1.5px; }
   .uebe:has(.metronom) .uhr { font-size: 3.5rem; }
   .stufe { font-size: 5.5rem; }
 }
+
+body.uebt:has(.datei) { height: 100dvh; }
+.uebt:has(.datei) main { min-height: 0; }
+.uebe:has(.datei) { min-height: 0; }
+.uebe:has(.datei) h1 { font-size: 1.125rem; margin: 0 0 .5rem; }
+.uebe:has(.datei) .inhalt { min-height: 12rem; }
+.uebe:has(.datei) .uhr { font-size: 2.75rem; }
+.uebe:has(.datei) .balken { margin: .25rem 0 .75rem; }
+.datei { height: 100%; overflow: auto; border-radius: .75rem; background: var(--surface); overscroll-behavior: contain; }
+.datei p { padding: 1rem; margin: 0; text-align: center; }
+.datei .btn { display: flex; margin: 0 auto 1rem; }
+.datei img, .datei canvas { display: block; width: 100%; height: auto; background: #fff; }
+.datei canvas + canvas { margin-top: .5rem; }
+.feld input[type="file"] { padding: .625rem .75rem; }

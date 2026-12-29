@@ -20,7 +20,7 @@ async function verbinde() {
   client ??= window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { storageKey: SITZUNG, detectSessionInUrl: false },
     // Ohne Zeitlimit könnte ein schlechtes Netz den Abgleich für immer blockieren.
-    global: { fetch: (url, opt = {}) => fetch(url, { ...opt, signal: opt.signal ?? AbortSignal.timeout(20_000) }) },
+    global: { fetch: (url, opt = {}) => fetch(url, { ...opt, signal: opt.signal ?? AbortSignal.timeout(String(url).includes('/storage/') ? 180_000 : 20_000) }) },
   });
   return client;
 }
@@ -43,10 +43,32 @@ export async function meldeAn(schluessel) {
   if (error) throw deute(error);
 }
 
-export const erstelleSende = schluessel => async (aenderungen, seit) => {
+async function angemeldet(schluessel) {
   const sb = await verbinde();
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) await meldeAn(schluessel());
+  if (!(await sb.auth.getSession()).data.session) await meldeAn(schluessel);
+  return sb;
+}
+
+// Dateien liegen in einem privaten Ordner, der nach der Konto-ID heißt.
+export function erstelleFern(schluessel) {
+  const mitPfad = async (id, aktion) => {
+    const sb = await angemeldet(schluessel());
+    const { data: { session } } = await sb.auth.getSession();
+    const { data, error } = await aktion(sb.storage.from('dateien'), `${session.user.id}/${id}`);
+    if (error) throw error;
+    return data;
+  };
+  return {
+    // Schon vorhanden heißt: Ein früherer Versuch kam an, nur die Antwort ging verloren.
+    hoch: (id, bytes, typ) => mitPfad(id, (s, pfad) => s.upload(pfad, new Blob([bytes], { type: typ }), { contentType: typ }))
+      .catch(e => { if (String(e.statusCode ?? e.status) !== '409' && !/exists/i.test(e.message)) throw e; }),
+    runter: id => mitPfad(id, (s, pfad) => s.download(pfad)).then(blob => blob.arrayBuffer()),
+    weg: id => mitPfad(id, (s, pfad) => s.remove([pfad])),
+  };
+}
+
+export const erstelleSende = schluessel => async (aenderungen, seit) => {
+  const sb = await angemeldet(schluessel());
   const { data, error } = await sb.rpc('abgleich', { aenderungen, seit });
   if (error) throw new Error(error.message);
   return data;

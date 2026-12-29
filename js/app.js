@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { oeffneDb } from './db.js';
-import { SITZUNG, erstelleSende } from './konto.js';
+import { erstelleAblage } from './ablage.js';
+import { SITZUNG, erstelleFern, erstelleSende } from './konto.js';
 import { parseRoute } from './router.js';
 import { liesSchluessel } from './schluessel.js';
 import { erstelleStore } from './store.js';
@@ -16,9 +17,9 @@ import { uebungen } from './views/uebungen.js';
 const views = { ueben, uebungen, kalender, einstellungen };
 const view = document.getElementById('view');
 let verlassen = () => {};
-const app = { store: null, training: null, ablage: null, beimVerlassen: fn => { verlassen = fn; }, neuZeichnen: zeichne, abmelden, sync: { text: () => syncText } };
+const app = { store: null, training: null, ablage: null, beimVerlassen: fn => { verlassen = fn; }, neuZeichnen: zeichne, abmelden, sync: { text: syncText } };
 let abgleich = async () => false;
-let syncText = '';
+let syncStatus = '';
 let syncTimer = null;
 let vorgabe = null;
 
@@ -51,14 +52,15 @@ async function angemeldet(schluessel, { zeigen = true } = {}) {
   if (app.store.schluessel() !== schluessel) {
     await app.store.setzeSchluessel(schluessel);
     navigator.storage?.persist?.().catch(() => {}); // bittet den Browser, die Daten nicht aufzuräumen
-    await abgleich();
+    if (await abgleich()) gleicheDateienAb();
   }
   if (zeigen) { zeichne(); scrollTo(0, 0); }
 }
 
 async function abmelden() {
   if (app.training.laeuft()) throw new Error('Beende zuerst deine Session.');
-  if (!(await abgleich()) || app.store.offene().length) throw new Error('Noch ist nicht alles online gesichert. Verbinde dich mit dem Internet und versuch es noch einmal.');
+  await app.ablage.abgleich().catch(() => {});
+  if (!(await abgleich()) || app.store.offene().length || app.ablage.offen()) throw new Error('Noch ist nicht alles online gesichert. Verbinde dich mit dem Internet und versuch es noch einmal.');
   await app.store.leere();
   localStorage.removeItem(SITZUNG);
   location.reload();
@@ -66,14 +68,30 @@ async function abmelden() {
 
 function planeAbgleich(ms = 1500) {
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => { if (app.store?.schluessel() && navigator.onLine) abgleich(); }, ms);
+  syncTimer = setTimeout(() => { if (app.store?.schluessel() && navigator.onLine) abgleich().then(ok => ok && gleicheDateienAb()); }, ms);
+}
+
+async function gleicheDateienAb() {
+  try { await app.ablage.abgleich(); } catch (err) { console.warn('Dateien:', err.message); }
+  zeigeSync('ok');
 }
 
 function zeigeSync(status, fehler) {
   if (fehler) console.warn('Abgleich:', fehler.message);
-  syncText = { laeuft: 'Wird abgeglichen …', ok: 'Alles ist online gesichert.', fehler: 'Gerade keine Verbindung. Deine Daten sind auf diesem Gerät gesichert und werden später abgeglichen.' }[status];
+  syncStatus = status;
+  zeigeSyncText();
+}
+
+// Sagt nur dann „gesichert“, wenn wirklich nichts mehr aussteht.
+function syncText() {
+  if (syncStatus === 'fehler') return 'Gerade keine Verbindung. Deine Daten sind auf diesem Gerät gesichert und werden später abgeglichen.';
+  if (syncStatus !== 'ok' || app.store.offene().length) return 'Wird abgeglichen …';
+  return app.ablage.offen() ? 'Deine Dateien werden noch hochgeladen …' : 'Alles ist online gesichert.';
+}
+
+function zeigeSyncText() {
   const el = document.getElementById('syncstatus');
-  if (el) el.textContent = syncText;
+  if (el) el.textContent = syncText();
 }
 
 // Neues von anderen Geräten zeigen, aber nie mitten im Üben oder Tippen.
@@ -88,9 +106,11 @@ if ('serviceWorker' in navigator) {
 }
 
 try {
-  app.store = await erstelleStore(await oeffneDb(), { beiAenderung: () => planeAbgleich() });
+  const db = await oeffneDb();
+  app.store = await erstelleStore(db, { beiAenderung: () => { planeAbgleich(); zeigeSyncText(); } });
   app.training = erstelleTraining(app.store, zeichne);
   abgleich = erstelleSync(app.store, erstelleSende(() => app.store.schluessel()), { beiStatus: zeigeSync, beiNeuem: zeigeNeues });
+  app.ablage = await erstelleAblage(db, app.store, erstelleFern(() => app.store.schluessel()));
   liesLink();
   addEventListener('hashchange', () => { liesLink(); zeichne(); scrollTo(0, 0); });
   addEventListener('online', () => planeAbgleich(0));

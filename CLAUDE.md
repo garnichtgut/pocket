@@ -10,7 +10,7 @@ Was die App können soll: `docs/spezifikation.md`. Was sie nicht können soll: A
 
 ## Technik
 - **Kein Build-Schritt**: reines HTML, CSS und JavaScript (ES-Module). Keine Frameworks, kein npm im Produktivcode.
-- Supabase (Datenbank, Login, Dateispeicher, Region Frankfurt). Die JS-Bibliothek kommt per CDN mit fester Version.
+- Supabase (Datenbank, Login, Dateispeicher, Region Frankfurt). Die JS-Bibliothek kommt per CDN mit fester Version. Einzige mitgelieferte Fremddatei ist pdf.js in `vendor/`.
 - PWA (Manifest + Service Worker), gehostet auf GitHub Pages.
 - Logik (Zeitaufteilung, Ziehen und Reroll, Tracking, Kalender) liegt in reinen Funktionen ohne DOM. So lässt sie sich testen.
 - Tests mit dem eingebauten Test-Runner von Node (`node --test`), ohne Abhängigkeiten. Browser-Tests laufen mit Playwright, nur lokal und außerhalb des Repos.
@@ -48,4 +48,5 @@ Code, den der Nutzer nicht erklären könnte, kurz erklären, wenn er danach fra
 - 2 fertig: Sticking. Inhaltstypen liegen in `js/typen/`.
 - 3 fertig: YouTube mit Loop und Tempo in 5-%-Schritten. Automatisierte Browser bekommen von YouTube nur etwa die ersten 40 bis 60 Sekunden, Loops im Test daher an den Anfang legen.
 - 4 fertig: Metronom mit Vorzähler und Pyramide. Muster stehen als Daten in `js/metronom.js`, Töne werden auf der Audio-Uhr vorausgeplant.
-- Nächster Bauschritt: 5.
+- 5 fertig: Bild- und PDF-Upload. Dateien liegen zuerst auf dem Gerät, dann im privaten Bucket `dateien`. PDFs zeigt pdf.js aus `vendor/pdfjs/` (feste Version, mit Prüfsumme geholt).
+- **Stopp: Alpha.** Praxistest des Nutzers, danach Feedbackrunden bis zur Beta. Auf einem echten iPhone ist noch nichts getestet.
