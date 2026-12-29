@@ -55,9 +55,10 @@ export function ziehe(kandidaten, aktuelleId, zufall = Math.random) {
 
 const gewichtVon = (gewichte, id) => gewichte[id] || 1;
 
-// plan = { gesamt, wahl: { kategorie: 'an' | 'aus' }, zeilen: [{ kategorie, minuten, uebungId, anzahl }] }
+// plan = { gesamt, basis, zeilen: [{ kategorie, minuten, uebungId, anzahl }] }
+// basis = Minuten je Kategorie nach der letzten Eingabe von Hand, sonst null (dann wählt die App aus).
 // minuten 0 = Kategorie ist aus. anzahl = aktive Übungen in der Kategorie.
-export function plane({ gesamt, uebungen, gewichte, zuletzt = {}, wahl = {}, vorher = null, zufall = Math.random }) {
+export function plane({ gesamt, uebungen, gewichte, zuletzt = {}, vorher = null, zufall = Math.random }) {
   gesamt = begrenze(gesamt);
   const zeilen = KATEGORIEN.map(k => {
     const kandidaten = pool(uebungen, k.id);
@@ -65,25 +66,34 @@ export function plane({ gesamt, uebungen, gewichte, zuletzt = {}, wahl = {}, vor
     const uebungId = kandidaten.some(u => u.id === alte) ? alte : ziehe(kandidaten, null, zufall);
     return { kategorie: k.id, minuten: 0, uebungId, anzahl: kandidaten.length };
   });
-  const moeglich = zeilen.filter(z => z.anzahl && wahl[z.kategorie] !== 'aus');
-  const fest = moeglich.filter(z => wahl[z.kategorie] === 'an');
-  let frei = moeglich.filter(z => wahl[z.kategorie] !== 'an' && gewichte[z.kategorie] > 0);
-  const plaetze = Math.min(anzahlUebungen(gesamt), fest.length + frei.length);
+  // Von Hand eingestellt: gleiche Kategorien im gleichen Verhältnis, nur mehr oder weniger Zeit.
+  const basis = vorher?.basis ?? null;
+  if (basis) {
+    const an = zeilen.filter(z => z.anzahl && basis[z.kategorie]);
+    gesamt = Math.max(gesamt, an.length);
+    verteile(gesamt, an.map(z => basis[z.kategorie]), 1).forEach((m, i) => { an[i].minuten = m; });
+    return { gesamt, basis, zeilen };
+  }
+
+  let frei = zeilen.filter(z => z.anzahl && gewichte[z.kategorie] > 0);
+  const plaetze = Math.min(anzahlUebungen(gesamt), frei.length);
 
   const warmup = frei.find(z => z.kategorie === 'warmup');
-  if (warmup && plaetze <= 2 && fest.length + frei.length > plaetze) frei = frei.filter(z => z !== warmup);
+  if (warmup && plaetze <= 2 && frei.length > plaetze) frei = frei.filter(z => z !== warmup);
   frei.sort((a, b) =>
     (b === warmup) - (a === warmup)
     || (zuletzt[a.kategorie] ?? 0) - (zuletzt[b.kategorie] ?? 0)
     || gewichte[b.kategorie] - gewichte[a.kategorie]);
-  const gewaehlt = new Set([...fest, ...frei.slice(0, Math.max(0, plaetze - fest.length))]);
+  const gewaehlt = new Set(frei.slice(0, plaetze));
 
   const an = zeilen.filter(z => gewaehlt.has(z));
   gesamt = Math.max(gesamt, an.length);
   verteile(gesamt, an.map(z => gewichtVon(gewichte, z.kategorie)), ZIEL_MINUTEN)
     .forEach((m, i) => { an[i].minuten = m; });
-  return { gesamt, wahl, zeilen };
+  return { gesamt, basis, zeilen };
 }
+
+const vonHand = plan => ({ ...plan, basis: Object.fromEntries(plan.zeilen.map(z => [z.kategorie, z.minuten])) });
 
 // Kategorie an- oder ausschalten. Die Gesamtzeit bleibt gleich.
 export function schalte(plan, kategorie, gewichte) {
@@ -91,7 +101,6 @@ export function schalte(plan, kategorie, gewichte) {
   const zeile = zeilen.find(z => z.kategorie === kategorie);
   if (!zeile.anzahl) return plan;
   const andere = zeilen.filter(z => z.minuten && z !== zeile);
-  const wahl = { ...plan.wahl, [kategorie]: zeile.minuten ? 'aus' : 'an' };
   let { gesamt } = plan;
   if (zeile.minuten) {
     verteile(zeile.minuten, andere.map(z => gewichtVon(gewichte, z.kategorie))).forEach((m, i) => { andere[i].minuten += m; });
@@ -102,17 +111,17 @@ export function schalte(plan, kategorie, gewichte) {
     zeile.minuten = verteile(gesamt, alle.map(z => gewichtVon(gewichte, z.kategorie)), ZIEL_MINUTEN).at(-1);
     verteile(gesamt - zeile.minuten, andere.map(z => z.minuten), 1).forEach((m, i) => { andere[i].minuten = m; });
   }
-  return { gesamt, wahl, zeilen };
+  return vonHand({ gesamt, zeilen });
 }
 
 // +/− ändert nur diese Kategorie, die Gesamtzeit geht mit.
 export function aendereMinuten(plan, kategorie, delta) {
   const zeile = plan.zeilen.find(z => z.kategorie === kategorie);
   if (!zeile.minuten || zeile.minuten + delta < 1 || plan.gesamt + delta > MAX_MINUTEN) return plan;
-  return {
-    ...plan, gesamt: plan.gesamt + delta,
+  return vonHand({
+    gesamt: plan.gesamt + delta,
     zeilen: plan.zeilen.map(z => (z === zeile ? { ...z, minuten: z.minuten + delta } : z)),
-  };
+  });
 }
 
 export function reroll(plan, kategorie, uebungen, zufall = Math.random) {

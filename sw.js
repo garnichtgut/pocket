@@ -1,6 +1,6 @@
 // Legt alle App-Dateien lokal ab, damit pocket ohne Internet startet.
 // VERSION und FILES schreibt "node tools/version.mjs"; ein Test prüft, dass beides stimmt.
-const VERSION = 'fb28f0d1cd77';
+const VERSION = '9f732d8ec17a';
 const FILES = [
   'css/style.css',
   'icons/icon-180.png',

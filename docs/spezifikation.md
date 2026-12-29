@@ -22,7 +22,7 @@ Stand 29.12.2026. Die Entscheidungen stammen vom Nutzer. Mit *(Claude)* markiert
    - Bei 1 oder 2 Übungen fällt Warmup weg, ab 3 Übungen ist es dabei. Die übrigen Plätze bekommen die Kategorien, die am längsten nicht dran waren *(Claude)*.
    - Kategorien ohne aktive Übung sind ausgegraut und bekommen keine Zeit.
    - Gewichtung und letzte Übezeit bleiben gespeichert.
-3. **Kategorie antippen** = deaktivieren bzw. wieder aktivieren (deaktiviert = ausgegraut). Mit **+/−** lässt sich pro Kategorie Zeit hinzufügen oder abziehen, in 1-Minuten-Schritten. Beim Deaktivieren bleibt die Gesamtzeit gleich und verteilt sich auf die übrigen Kategorien. Bei +/− ändert sich nur diese Kategorie, die Gesamtzeit geht mit. +/− gilt nur für die aktuelle Session.
+3. **Kategorie antippen** = deaktivieren bzw. wieder aktivieren (deaktiviert = ausgegraut). Mit **+/−** lässt sich pro Kategorie Zeit hinzufügen oder abziehen, in 1-Minuten-Schritten. Beim Deaktivieren bleibt die Gesamtzeit gleich und verteilt sich auf die übrigen Kategorien. Bei +/− ändert sich nur diese Kategorie, die Gesamtzeit geht mit. +/− gilt nur für die aktuelle Session. Sobald man eine Kategorie antippt oder +/− nutzt, gilt diese Eingabe: Ändert man danach die Übezeit, bleiben Auswahl und Verhältnis gleich.
 4. Pro Kategorie wird **automatisch eine Übung gezogen**, zufällig aus den aktiven Übungen dieser Kategorie *(Claude: Zufall, die gerade gezogene ist ausgeschlossen)*. Pro Kategorie gibt es einen **Reroll**.
 5. **Üben mit Countdown** pro Übung. Ist der Countdown abgelaufen:
    - Es kommt ein **angenehmer Signalton**.

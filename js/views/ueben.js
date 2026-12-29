@@ -22,10 +22,12 @@ function baukasten({ store, training, neuZeichnen }) {
   const { gewichte } = store.einstellungen();
   const uebungen = store.uebungen();
   const neuerPlan = (gesamt, vorher) => plane({
-    gesamt, uebungen, gewichte, zuletzt: zuletztGeuebt(store.eintraege()), wahl: vorher?.wahl, vorher });
-  // Neu planen, wenn sich der Katalog geändert hat.
+    gesamt, uebungen, gewichte, zuletzt: zuletztGeuebt(store.eintraege()), vorher });
+  // Neu planen, wenn sich der Katalog geändert hat. Eine neue Gewichtung ersetzt die Eingabe von Hand.
+  const gewichtung = JSON.stringify(gewichte);
+  if (plan && plan.gewichtung !== gewichtung) plan.basis = null;
   const stand = JSON.stringify([gewichte, uebungen.map(u => [u.id, u.geaendert])]);
-  if (plan?.stand !== stand) plan = { ...neuerPlan(plan?.gesamt ?? store.einstellungen().dauer, plan), stand };
+  if (plan?.stand !== stand) plan = { ...neuerPlan(plan?.gesamt ?? store.einstellungen().dauer, plan), stand, gewichtung };
 
   const zahl = h('output', { class: 'gesamt', for: 'dauer' });
   const regler = h('input', {
@@ -37,7 +39,7 @@ function baukasten({ store, training, neuZeichnen }) {
 
   function merke() { store.speichereEinstellungen({ dauer: plan.gesamt }).catch(console.error); }
   function stelle(minuten) { setze(neuerPlan(begrenze(minuten), plan)); }
-  function setze(p) { plan = { ...p, stand }; aktualisiere(); }
+  function setze(p) { plan = { ...p, stand, gewichtung }; aktualisiere(); }
   function aktualisiere() {
     const fokus = document.activeElement?.dataset?.fokus;
     zahl.replaceChildren(String(plan.gesamt), h('small', {}, ' min'));

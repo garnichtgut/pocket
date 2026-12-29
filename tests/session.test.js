@@ -82,9 +82,43 @@ test('Alles ausschalten und eine wieder an gibt ihr die ganze Zeit', () => {
 test('Abgeschaltetes bleibt aus und die gezogene Übung bleibt, wenn sich die Zeit ändert', () => {
   let p = reroll(schalte(plan(30), 'technik', gewichte), 'timing', uebungen, () => 0.99);
   const gezogen = p.zeilen.find(z => z.kategorie === 'timing').uebungId;
-  p = plan(45, { wahl: p.wahl, vorher: p });
+  p = plan(45, { vorher: p });
   assert.equal(minuten(p, 'technik'), 0);
+  assert.equal(an(p).length, 5);
   assert.equal(p.zeilen.find(z => z.kategorie === 'timing').uebungId, gezogen);
+});
+
+test('Nur Technik an: Mehr Zeit geht komplett an Technik', () => {
+  let p = plan(10);
+  for (const k of an(p).filter(k => k !== 'technik')) p = schalte(p, k, gewichte);
+  if (!an(p).includes('technik')) p = schalte(p, 'technik', gewichte);
+  for (const m of [15, 60, 3, 120]) {
+    p = plan(m, { vorher: p });
+    assert.deepEqual(an(p), ['technik'], `${m} min`);
+    assert.equal(minuten(p, 'technik'), m);
+  }
+});
+
+test('Nach Eingabe von Hand bleiben Auswahl und Verhältnis bei jeder Zeit gleich', () => {
+  const start = aendereMinuten(schalte(plan(30), 'warmup', gewichte), 'timing', 3);
+  const auswahl = an(start);
+  let p = start;
+  for (let m = 120; m >= 1; m--) {
+    p = plan(m, { vorher: p });
+    assert.deepEqual(an(p), auswahl, `${m} min`);
+    assert.equal(summe(p), Math.max(m, auswahl.length));
+  }
+  p = plan(start.gesamt, { vorher: p });
+  assert.deepEqual(p.zeilen.map(z => z.minuten), start.zeilen.map(z => z.minuten), 'hin und zurück ergibt dasselbe');
+});
+
+test('Alles aus bleibt aus, ohne Eingabe wählt die App weiter selbst', () => {
+  let p = plan(20);
+  for (const k of an(p)) p = schalte(p, k, gewichte);
+  p = plan(40, { vorher: p });
+  assert.equal(summe(p), 0);
+  assert.equal(minuten(schalte(p, 'timing', gewichte), 'timing'), 40);
+  assert.equal(an(plan(30, { vorher: plan(9) })).length, 6);
 });
 
 test('+/− ändert nur diese Kategorie und die Gesamtzeit, nie unter 1 oder über 120', () => {
