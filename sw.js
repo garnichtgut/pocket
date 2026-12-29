@@ -1,6 +1,6 @@
 // Legt alle App-Dateien lokal ab, damit pocket ohne Internet startet.
 // VERSION und FILES schreibt "node tools/version.mjs"; ein Test prüft, dass beides stimmt.
-const VERSION = '7c3478a797fa';
+const VERSION = 'af1a0c4d82a1';
 const FILES = [
   'css/style.css',
   'icons/icon-180.png',
@@ -46,18 +46,13 @@ const FILES = [
 ];
 const CACHE = `pocket-app-${VERSION}`;
 // Die große PDF-Anzeige ändert sich selten und wird nicht bei jeder neuen App-Version neu geladen.
+// Die App holt sie nach dem Start im Hintergrund, damit ein Update nicht darauf warten muss.
 const PDF_CACHE = 'pocket-pdfjs-6.5.438';
-const PDF_FILES = ['vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await cache.addAll(['./', ...FILES].map(url => new Request(url, { cache: 'reload' })));
-    // Scheitert der große PDF-Teil, soll der Rest trotzdem offline gehen. Er wird dann beim ersten PDF geholt.
-    try {
-      const pdf = await caches.open(PDF_CACHE);
-      for (const f of PDF_FILES) if (!(await pdf.match(f))) await pdf.add(f);
-    } catch (err) { console.warn('PDF-Anzeige noch nicht offline:', err); }
     await self.skipWaiting();
   })());
 });

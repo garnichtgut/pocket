@@ -133,7 +133,7 @@ input[type="range"] { width: 100%; height: 2.75rem; margin: 0 0 .5rem; accent-co
 .uebt .top, .uebt .tabs { display: none; }
 .uebt main { display: flex; max-width: 60rem; padding: calc(.75rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left)); }
 .uebe { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.uebe header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: var(--accent); font-weight: 600; }
+.uebe header { white-space: nowrap; display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: var(--accent); font-weight: 600; }
 .uebe header .btn { padding: .5rem 0; font-size: .875rem; }
 .uebe h1 { overflow-wrap: anywhere; }
 .inhalt { flex: 1; min-width: 0; }
@@ -241,3 +241,13 @@ body.uebt:has(.datei) { height: 100dvh; }
 .datei img, .datei canvas { display: block; width: 100%; height: auto; background: #fff; }
 .datei canvas + canvas { margin-top: .5rem; }
 .feld input[type="file"] { padding: .625rem .75rem; }
+
+.inhalt { position: relative; }
+.einzaehler {
+  position: absolute; inset: 0; display: grid; place-items: center; min-height: 10rem; pointer-events: none; border-radius: .75rem;
+  font-size: clamp(7rem, 40vw, 14rem); line-height: 1; font-weight: 800; color: var(--accent);
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+}
+.uebeknoepfe > .primaer { flex: 2; }
+.uebeknoepfe > .primaer:has(small) { display: grid; gap: 0; padding: .25rem .5rem; line-height: 1.25; }
+.uebeknoepfe small { color: inherit; font-weight: 400; }

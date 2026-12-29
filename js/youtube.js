@@ -17,17 +17,19 @@ export function liesVideoId(text) {
   return ID.test(id ?? '') ? id : null;
 }
 
-// "1:30", "1:02:03" oder "90" → Sekunden. Leer → null, Unsinn → NaN.
+// "1:30", "1:02:03", "1:30,5" oder "90" → Sekunden. Leer → null, Unsinn → NaN.
 export function liesZeit(text) {
   const roh = String(text ?? '').trim();
   if (!roh) return null;
-  if (!/^\d+(:[0-5]?\d){0,2}$/.test(roh)) return NaN;
-  return roh.split(':').reduce((s, t) => s * 60 + Number(t), 0);
+  if (!/^\d+(:[0-5]?\d){0,2}([.,]\d)?$/.test(roh)) return NaN;
+  return roh.replace(',', '.').split(':').reduce((s, t) => s * 60 + Number(t), 0);
 }
 
 export function zeigeZeit(sekunden) {
   if (sekunden === null || sekunden === undefined) return '';
-  const h = Math.floor(sekunden / 3600), m = Math.floor(sekunden / 60) % 60, s = String(sekunden % 60).padStart(2, '0');
+  const zehntel = Math.round(sekunden * 10) % 10;
+  sekunden = Math.round(sekunden * 10) / 10;
+  const h = Math.floor(sekunden / 3600), m = Math.floor(sekunden / 60) % 60, s = String(Math.floor(sekunden) % 60).padStart(2, '0') + (zehntel ? `,${zehntel}` : '');
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
@@ -39,8 +41,8 @@ export function pruefeLoop(start, ende) {
 
 // Muss an den Loop-Anfang gesprungen werden?
 export function loopSprung(zeit, start, ende) {
-  if (start === null && ende === null) return false;
-  return (ende !== null && zeit >= ende) || zeit < (start ?? 0) - 1;
+  if (ende === null) return false;
+  return zeit >= ende || zeit < (start ?? 0) - 1;
 }
 
 export const naechstesTempo = (tempo, um) => Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, Math.round((tempo + um) / 5) * 5));

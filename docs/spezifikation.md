@@ -28,7 +28,8 @@ Stand 29.12.2026. Die Entscheidungen stammen vom Nutzer. Mit *(Claude)* markiert
    - Es kommt ein **angenehmer Signalton**.
    - Ein laufender Click **läuft weiter**, bis du ihn stoppst.
    - Der Timer **zählt weiter hoch**. Volle weitergespielte Minuten landen auch im Tracker.
-   - Mit dem **Weiter-Knopf** geht es zur nächsten Kategorie, nie automatisch.
+   - Mit dem Knopf **„Nächste Übung starten – 5 min“** geht es zur nächsten Kategorie, nie automatisch.
+   - Jede Übung **startet von selbst**, die Übezeit läuft sofort los: Videos spielen direkt ab, das Metronom beginnt mit dem Vorzähler, alles andere zählt von 4 herunter.
 6. **Pause und Unterbrechung**: Es gibt einen Pause-Knopf, das Display bleibt beim Üben an. Im Hintergrund zählt die Zeit bis zur doppelten Übezeit der Übung weiter, danach nur noch bei sichtbarer App. Nach Schließen oder Absturz lässt sich die Session fortsetzen.
 
 ## Kategorien
@@ -48,8 +49,8 @@ Warmup · Technik · Timing · Unabhängigkeit · Repertoire/Vokabular · Zu Mus
 | Typ | Inhalt | Besonderheiten |
 | --- | --- | --- |
 | **Sticking** | Text-Notation | 4er-Gruppen pro Zählzeit. Die Zeilen bleiben so, wie sie eingegeben sind (im Startkatalog 2 Takte pro Zeile). Wiederholt sich eine Gruppe, wird sie kompakt angezeigt: `RLRL ×4` *(Claude)*. Alle Zeilen einer Übung sind gleichzeitig untereinander sichtbar (auch Wechsel der Führungshand innerhalb einer Übung). |
-| **YouTube** | Link plus optionaler Loop-Abschnitt (Start/Ende) | Tempo in ±5-%-Schritten (getestet in Chromium und Firefox, 1 % kann der Player nicht). |
-| **Metronom** | BPM (selbst eingestellt) + Muster | 1 Takt Vorzähler, 4/4-Takt. Standard ist ein reiner Viertelklick. Unterteilungs-Pyramide als zweites Muster: Sie unterteilt jeden Viertelpuls, 1–8–2, **1 Takt pro Stufe**, danach wieder von vorn *(Claude)*. Click und Unterteilungssound getrennt umschaltbar *(Claude)*. Zum Mitlesen wird die aktuelle Stufe groß angezeigt *(Claude)*. |
+| **YouTube** | Link plus optionaler Loop-Abschnitt (Start/Ende), beim Üben per Knopf setzbar („Loop ab hier“, „Loop bis hier“, „Loop aus“) | Tempo in ±5-%-Schritten (getestet in Chromium und Firefox, 1 % kann der Player nicht). |
+| **Metronom** | BPM (selbst eingestellt) + Muster | 1 Takt Vorzähler, 4/4-Takt. Standard ist ein reiner Viertelklick. Unterteilungs-Pyramide als zweites Muster: Sie unterteilt jeden Viertelpuls, 1–8–2, **1 Takt pro Stufe**, danach wieder von vorn *(Claude)*. „Klick“ und „Subdivision“ getrennt an und aus. Zum Mitlesen wird die aktuelle Stufe groß angezeigt *(Claude)*. |
 | **Datei** | Bild oder PDF (später auch Audio) | Upload, wird zwischen den Geräten synchronisiert. |
 | **Frei** | nur der Timer | z. B. „Zu Musik spielen“. |
 

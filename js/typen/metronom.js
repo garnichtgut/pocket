@@ -41,7 +41,6 @@ function erstelleKlick({ bpm, stufen, beiTon }) {
   }
   const beiWechsel = () => { if (!document.hidden) entsperre(); plane(); };
   return {
-    laeuft: () => timer !== null,
     setzeBpm: neu => { bpm = neu; },
     schalte(welcher, wert) { an[welcher] = wert; if (busse) busse[welcher].gain.value = wert ? 1 : 0; },
     start() {
@@ -76,7 +75,6 @@ function zeige(uebung, ablage, store, training) {
   const m = muster(uebung.inhalt.muster);
   const mitStufen = m.stufen.length > 1;
   let bpm = begrenzeBpm(uebung.inhalt.bpm);
-  let liefVorPause = false;
   let merker = null;
 
   const gross = h('div', { class: 'stufe', 'aria-hidden': 'true' });
@@ -90,7 +88,7 @@ function zeige(uebung, ablage, store, training) {
   };
   const klick = erstelleKlick({ bpm, stufen: m.stufen, beiTon(t) {
     gross.classList.toggle('ruhig', t.vorzaehler);
-    gross.textContent = String(mitStufen && !t.vorzaehler ? t.stufe : t.schlag + 1);
+    gross.textContent = String(t.vorzaehler ? SCHLAEGE - t.schlag : mitStufen ? t.stufe : t.schlag + 1);
     neben.textContent = t.vorzaehler ? 'Vorzähler' : mitStufen ? `Danach: ${t.naechste}` : 'Viertelklick';
     [...punkte.children].forEach((p, i) => { p.className = i === t.schlag ? 'an' : ''; });
   } });
@@ -107,15 +105,10 @@ function zeige(uebung, ablage, store, training) {
     clearTimeout(merker);
     merker = setTimeout(merke, 800);
   }
-  const knopf = h('button', { type: 'button', class: 'btn gross', onclick: () => { schalte(!klick.laeuft()); liefVorPause = false; } });
-  function schalte(an) {
-    if (an) klick.start(); else { klick.stopp(); ruhe(); }
-    knopf.textContent = klick.laeuft() ? 'Klick stoppen' : 'Klick starten';
-  }
   const umschalter = (id, name) => h('label', { class: 'wahl' },
     h('input', { type: 'checkbox', checked: true, onchange: e => klick.schalte(id, e.target.checked) }), name);
   setze(bpm);
-  schalte(false);
+  ruhe();
 
   return {
     el: h('div', { class: 'metronom' }, gross, punkte, neben,
@@ -123,11 +116,9 @@ function zeige(uebung, ablage, store, training) {
         h('button', { type: 'button', class: 'rund', 'aria-label': 'Langsamer', onclick: () => setze(bpm - 1) }, '−'), zahl,
         h('button', { type: 'button', class: 'rund', 'aria-label': 'Schneller', onclick: () => setze(bpm + 1) }, '+')),
       regler,
-      mitStufen && h('div', { class: 'steuerung' }, umschalter('klick', 'Viertel'), umschalter('teil', 'Unterteilung')),
-      knopf),
-    pause(an) {
-      if (an) { liefVorPause = klick.laeuft(); schalte(false); } else if (liefVorPause) schalte(true);
-    },
+      h('div', { class: 'steuerung' }, umschalter('klick', 'Klick'), mitStufen && umschalter('teil', 'Subdivision'))),
+    start: () => klick.start(),
+    pause(an) { if (an) { klick.stopp(); ruhe(); } else klick.start(); },
     ende() { klick.stopp(); if (merker) merke(); },
   };
 }

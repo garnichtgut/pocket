@@ -21,12 +21,14 @@ const FEHLER = {
 const feld = (name, label, wert, rest) => h('label', { class: 'feld' }, label, h('input', { name, value: wert, autocomplete: 'off', ...rest }));
 
 function zeige(uebung, ablage, store) {
-  const { url, start = null, ende = null } = uebung.inhalt;
+  const { url } = uebung.inhalt;
+  let { start = null, ende = null } = uebung.inhalt;
   let tempo = uebung.inhalt.tempo ?? 100;
   let player = null;
   let bereit = false;
   let beendet = false;
-  let liefVorPause = false;
+  let sollSpielen = false;
+  let blockiert = null;
   let pruefung = null;
   let langsam = null;
 
@@ -52,6 +54,39 @@ function zeige(uebung, ablage, store) {
       store.merkeInhalt(uebung.id, { tempo }).catch(console.error);
     }, 700);
   }
+  const vonKnopf = h('button', { type: 'button', class: 'btn klein', onclick: () => setzeLoop('start') });
+  const bisKnopf = h('button', { type: 'button', class: 'btn klein', onclick: () => setzeLoop('ende') });
+  const ausKnopf = h('button', { type: 'button', class: 'btn klein', onclick: () => setzeLoop('aus') }, 'Loop aus');
+  function zeigeLoop() {
+    vonKnopf.textContent = start === null ? 'Loop ab hier' : `Ab ${zeigeZeit(start)}`;
+    bisKnopf.textContent = ende === null ? 'Loop bis hier' : `Bis ${zeigeZeit(ende)}`;
+    ausKnopf.hidden = start === null && ende === null;
+  }
+  function setzeLoop(was) {
+    if (was === 'aus') start = ende = null;
+    else {
+      if (!bereit) return;
+      const jetzt = Math.round(player.getCurrentTime() * 10) / 10;
+      if (was === 'start') {
+        start = jetzt;
+        if (ende !== null && ende < start + 1) ende = null; // neuer Loop weiter hinten: Ende neu wählen
+      } else if (jetzt < (start ?? 0) + 1) {
+        meldung.textContent = 'Das Ende muss mindestens 1 Sekunde nach dem Anfang liegen.';
+        return;
+      } else ende = jetzt;
+    }
+    meldung.textContent = '';
+    zeigeLoop();
+    store.merkeInhalt(uebung.id, { start, ende }).catch(console.error);
+  }
+  // Manche Browser starten Videos mit Ton nur nach einem Tippen auf das Video selbst.
+  function spiele() {
+    player.playVideo();
+    clearTimeout(blockiert);
+    blockiert = setTimeout(() => {
+      if (bereit && sollSpielen && ![1, 3].includes(player.getPlayerState())) meldung.textContent = 'Tippe auf das Video, um es zu starten.';
+    }, 3000);
+  }
   function scheitere(text, wiederholbar) {
     clearTimeout(langsam);
     buehne.classList.add('leer-video');
@@ -76,9 +111,9 @@ function zeige(uebung, ablage, store) {
         width: '100%', height: '100%', videoId,
         playerVars: { playsinline: 1, rel: 0, ...(start ? { start } : {}) },
         events: {
-          onReady: () => { bereit = true; if (beendet) return ende_(); clearTimeout(langsam); meldung.textContent = ''; nochmal.hidden = true; if (tempo !== 100) player.setPlaybackRate(tempo / 100); },
+          onReady: () => { bereit = true; if (beendet) return ende_(); clearTimeout(langsam); meldung.textContent = ''; nochmal.hidden = true; if (tempo !== 100) player.setPlaybackRate(tempo / 100); if (sollSpielen) spiele(); },
           onError: e => scheitere(FEHLER[e.data] ?? 'Das Video lässt sich gerade nicht abspielen.', !FEHLER[e.data]),
-          onStateChange: e => { if (e.data === 0 && (start !== null || ende !== null)) { player.seekTo(start ?? 0, true); player.playVideo(); } },
+          onStateChange: e => { if (e.data === 1) { clearTimeout(blockiert); if (meldung.textContent.startsWith('Tippe')) meldung.textContent = ''; } if (e.data === 0 && (start !== null || ende !== null)) { player.seekTo(start ?? 0, true); player.playVideo(); } },
         },
       });
     } catch { if (!beendet) scheitere('Für YouTube brauchst du Internet. Die Zeit läuft trotzdem weiter.', true); }
@@ -91,19 +126,22 @@ function zeige(uebung, ablage, store) {
     clearInterval(waechter);
     clearTimeout(pruefung);
     clearTimeout(langsam);
+    clearTimeout(blockiert);
     if (bereit) player.destroy();
   }
   zeigeTempo();
+  zeigeLoop();
   starte();
 
   return {
     el: h('div', { class: 'youtube' }, buehne,
-      h('div', { class: 'steuerung' }, h('span', { class: 'muted' }, 'Tempo'), langsamer, anzeige, schneller,
-        (start !== null || ende !== null) && h('span', { class: 'muted' }, `Loop ${zeigeZeit(start ?? 0)} – ${ende === null ? 'Ende' : zeigeZeit(ende)}`)),
+      h('div', { class: 'steuerung' }, h('span', { class: 'muted' }, 'Tempo'), langsamer, anzeige, schneller),
+      h('div', { class: 'steuerung' }, vonKnopf, bisKnopf, ausKnopf),
       meldung, nochmal),
+    start() { sollSpielen = true; if (bereit) spiele(); },
     pause(an) {
-      if (!bereit) return;
-      if (an) { liefVorPause = [1, 3].includes(player.getPlayerState()); player.pauseVideo(); } else if (liefVorPause) player.playVideo();
+      if (!bereit) { sollSpielen = !an; return; }
+      if (an) { sollSpielen = [1, 3].includes(player.getPlayerState()); player.pauseVideo(); } else if (sollSpielen) spiele();
     },
     ende: ende_,
   };

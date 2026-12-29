@@ -22,6 +22,8 @@ let abgleich = async () => false;
 let syncStatus = '';
 let syncTimer = null;
 let vorgabe = null;
+let neueVersion = false;
+let beruehrt = false;
 
 function zeichne() {
   verlassen();
@@ -71,6 +73,15 @@ function planeAbgleich(ms = 1500) {
   syncTimer = setTimeout(() => { if (app.store?.schluessel() && navigator.onLine) abgleich().then(ok => ok && gleicheDateienAb()); }, ms);
 }
 
+// Neue App-Version übernehmen: gleich nach dem Start oder sobald die App im Hintergrund ist,
+// aber nie beim Üben, in einem Formular oder beim Anmelden.
+function ladeNeueVersion() {
+  if (!neueVersion || !app.store || (beruehrt && !document.hidden)) return;
+  if (app.training?.laeuft() || parseRoute(location.hash).param || document.querySelector('.anmelden, dialog[open]')) return;
+  neueVersion = false;
+  location.reload();
+}
+
 async function gleicheDateienAb() {
   try { await app.ablage.abgleich(); } catch (err) { console.warn('Dateien:', err.message); }
   zeigeSync('ok');
@@ -102,7 +113,16 @@ function zeigeNeues() {
 
 applyTheme(document.documentElement.dataset.theme, { save: false });
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(err => console.warn('Offline-Modus nicht verfügbar:', err));
+  const hatteVersion = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(err => console.warn('Offline-Modus nicht verfügbar:', err));
+  navigator.serviceWorker.addEventListener('controllerchange', () => { neueVersion = hatteVersion; ladeNeueVersion(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) ladeNeueVersion(); });
+  for (const art of ['pointerdown', 'keydown']) addEventListener(art, () => { beruehrt = true; }, { capture: true, once: true });
+  setTimeout(() => {
+    if (navigator.serviceWorker.controller) for (const f of ['pdf.min.mjs', 'pdf.worker.min.mjs']) fetch(`vendor/pdfjs/${f}`).catch(() => {});
+  }, 8000);
 }
 
 try {
@@ -118,6 +138,7 @@ try {
   setInterval(() => { if (!document.hidden) planeAbgleich(0); }, 60_000);
   zeichne();
   planeAbgleich(0);
+  ladeNeueVersion();
 } catch (err) {
   console.error(err);
   view.replaceChildren(

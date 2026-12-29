@@ -1,6 +1,7 @@
 import { h } from '../dom.js';
 import { KATEGORIEN } from '../katalog.js';
-import { abgelaufen, anzeige, schritt } from '../lauf.js';
+import { klick } from '../klang.js';
+import { MINUTE, abgelaufen, anzeige, schritt } from '../lauf.js';
 import { MAX_MINUTEN, RASTEN, aendereMinuten, begrenze, naechsteRaste, plane, reroll, schalte, zuletztGeuebt } from '../session.js';
 import { typ } from '../typen/index.js';
 import { gewichtung as gewichtungsdialog } from './gewichtung.js';
@@ -91,6 +92,21 @@ function baukasten({ store, training, neuZeichnen }) {
   ];
 }
 
+// Zählt im Sekundentakt von 4 herunter. Die Übezeit läuft dabei schon.
+function einzaehler() {
+  const el = h('div', { class: 'einzaehler', hidden: true, 'aria-hidden': 'true' });
+  let timer = null;
+  const stopp = () => { clearTimeout(timer); el.hidden = true; };
+  const zeige = zahl => {
+    if (!zahl) return stopp();
+    el.hidden = false;
+    el.textContent = String(zahl);
+    klick(zahl === 4);
+    timer = setTimeout(zeige, 1000, zahl - 1);
+  };
+  return { el, start: () => { stopp(); zeige(4); }, stopp };
+}
+
 function uebeansicht(app) {
   const { training, store } = app;
   const lauf = training.lauf();
@@ -98,7 +114,9 @@ function uebeansicht(app) {
   const danach = lauf.schritte[lauf.index + 1];
   const inhalt = typ(s.uebung.typ).zeige(s.uebung, app.ablage, store, training);
   const pauseknopf = h('button', { type: 'button', class: 'btn gross', onclick: () => training.pause() });
+  const vorlauf = einzaehler();
   let pausiert = null;
+  let begonnen = false;
   const uhr = h('div', { class: 'uhr', role: 'timer' });
   const balken = h('div', { class: 'balken' }, h('i'));
   const warnung = h('p', { class: 'fehler', role: 'alert' });
@@ -106,7 +124,8 @@ function uebeansicht(app) {
     const l = training.lauf();
     if (!l) return;
     if (l.pause !== pausiert) {
-      if (pausiert !== null || l.pause) inhalt.pause?.(l.pause);
+      if (!l.pause && !begonnen) { begonnen = true; if (inhalt.start) inhalt.start(); else vorlauf.start(); }
+      else if (begonnen) { if (l.pause) vorlauf.stopp(); inhalt.pause?.(l.pause); }
       pausiert = l.pause;
       pauseknopf.textContent = pausiert ? 'Weiterüben' : 'Pause';
     }
@@ -117,17 +136,18 @@ function uebeansicht(app) {
   };
   zeige();
   training.beiTick(zeige);
-  app.beimVerlassen(() => { training.beiTick(() => {}); inhalt.ende?.(); });
+  app.beimVerlassen(() => { training.beiTick(() => {}); vorlauf.stopp(); inhalt.ende?.(); });
   return [h('section', { class: 'uebe' },
     h('header', {},
       h('span', {}, `${katName(s.kategorie)} · ${lauf.index + 1} von ${lauf.schritte.length}`),
-      h('button', { type: 'button', class: 'btn leise', onclick: () => training.beende() }, 'Session beenden')),
+      h('button', { type: 'button', class: 'btn leise', onclick: () => training.beende() }, 'Beenden')),
     h('h1', {}, s.uebung.name),
-    h('div', { class: 'inhalt' }, inhalt.el),
+    h('div', { class: 'inhalt' }, inhalt.el, vorlauf.el),
     warnung, uhr, balken,
-    h('div', { class: 'knopfreihe' },
+    h('div', { class: 'knopfreihe uebeknoepfe' },
       pauseknopf,
-      h('button', { type: 'button', class: 'btn primaer gross', onclick: () => training.weiter() }, danach ? 'Weiter' : 'Fertig')),
+      h('button', { type: 'button', class: 'btn primaer gross', onclick: () => training.weiter() },
+        danach ? [h('span', {}, 'Nächste Übung starten'), h('small', {}, `${danach.soll / MINUTE} min`)] : 'Fertig')),
     h('p', { class: 'muted danach' }, danach ? `Danach: ${katName(danach.kategorie)} – ${danach.uebung.name}` : 'Letzte Übung'))];
 }
 

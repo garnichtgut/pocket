@@ -49,4 +49,5 @@ Code, den der Nutzer nicht erklären könnte, kurz erklären, wenn er danach fra
 - 3 fertig: YouTube mit Loop und Tempo in 5-%-Schritten. Automatisierte Browser bekommen von YouTube nur etwa die ersten 40 bis 60 Sekunden, Loops im Test daher an den Anfang legen.
 - 4 fertig: Metronom mit Vorzähler und Pyramide. Muster stehen als Daten in `js/metronom.js`, Töne werden auf der Audio-Uhr vorausgeplant.
 - 5 fertig: Bild- und PDF-Upload. Dateien liegen zuerst auf dem Gerät, dann im privaten Bucket `dateien`. PDFs zeigt pdf.js aus `vendor/pdfjs/` (feste Version, mit Prüfsumme geholt).
+- Alpha, Runde 1: Autostart mit Einzählen, Loop-Knöpfe am Video, neue Versionen laden sich von selbst.
 - **Stopp: Alpha.** Praxistest des Nutzers, danach Feedbackrunden bis zur Beta. Auf einem echten iPhone ist noch nichts getestet.

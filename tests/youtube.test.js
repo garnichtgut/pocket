@@ -16,7 +16,10 @@ test('Falsche Links werden abgelehnt', () => {
 test('Zeiten lesen und zeigen', () => {
   assert.deepEqual(['', '90', '1:30', '1:02:03'].map(liesZeit), [null, 90, 90, 3723]);
   for (const x of ['abc', '1:99', '-5', '1:2:3:4']) assert.ok(Number.isNaN(liesZeit(x)), x);
-  for (const s of [0, 59, 90, 3723]) assert.equal(liesZeit(zeigeZeit(s)), s);
+  assert.equal(liesZeit('1:02,4'), 62.4);
+  assert.equal(zeigeZeit(62.4), '1:02,4');
+  assert.equal(zeigeZeit(59.97), '1:00');
+  for (const s of [0, 59, 90, 3723, 61.5, 3600.1]) assert.equal(liesZeit(zeigeZeit(s)), s);
   assert.equal(zeigeZeit(null), '');
 });
 
@@ -28,6 +31,7 @@ test('Loop: Grenzen und Sprünge', () => {
   assert.equal(loopSprung(500, null, null), false);
   assert.deepEqual([9.5, 5, 19.9, 20].map(t => loopSprung(t, 10, 20)), [false, true, false, true]);
   assert.equal(loopSprung(3, null, 20), false);
+  assert.equal(loopSprung(3, 10, null), false, 'ohne Ende darf man frei zurückspulen');
 });
 
 test('Tempo in 5-%-Schritten zwischen 25 und 200', () => {

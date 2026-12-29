@@ -11,6 +11,20 @@ export function entsperre() {
   return ctx;
 }
 
+// Kurzer Klick zum Einzählen.
+export function klick(betont) {
+  const audio = entsperre();
+  if (!audio) return;
+  const t = audio.currentTime + 0.02;
+  const osc = new OscillatorNode(audio, { frequency: betont ? 1760 : 1175 });
+  const gain = new GainNode(audio, { gain: 0 });
+  gain.gain.setValueAtTime(0.4, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(t);
+  osc.stop(t + 0.06);
+}
+
 // Weicher Zweiklang, wenn der Countdown abgelaufen ist.
 export function signalton() {
   const audio = entsperre();
