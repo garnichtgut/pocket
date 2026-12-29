@@ -1,6 +1,8 @@
 // Verbindet die laufende Session mit Uhr, Ton, Display und Speicher.
-import { abgelaufen, eintragVon, naechster, schritt, setzePause, starteLauf, ticke, volleMinuten, wiederaufnahme } from './lauf.js';
+import { abgelaufen, eintragVon, naechster, schritt, setzePause, starteEinzeln, starteLauf, ticke, volleMinuten, wiederaufnahme } from './lauf.js';
 import { entsperre, signalton } from './klang.js';
+
+const EINZELN_MINUTEN = 5;
 
 export function erstelleTraining(store, neuZeichnen) {
   let lauf = null;
@@ -41,7 +43,19 @@ export function erstelleTraining(store, neuZeichnen) {
   function setze(neuerLauf) {
     lauf = neuerLauf;
     clearInterval(intervall);
-    if (lauf) { intervall = setInterval(takt, 200); displayAn(); } else displayAus();
+    if (lauf) intervall = setInterval(takt, 200);
+    if (lauf && !lauf.pause) displayAn(); else displayAus();
+  }
+
+  // Ohne Autostart wartet jede neue Übung pausiert auf „Start“.
+  const bereit = neuerLauf => (store.einstellungen().autostart ? neuerLauf : setzePause(neuerLauf, true, Date.now()));
+
+  function beginne(neuerLauf) {
+    entsperre();
+    fertig = null;
+    setze(bereit(neuerLauf));
+    sichere(lauf);
+    neuZeichnen();
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -60,13 +74,8 @@ export function erstelleTraining(store, neuZeichnen) {
     unterbrochen: () => (lauf ? null : store.lauf()),
     beiTick: fn => { beimTick = fn; },
 
-    starte(plan) {
-      entsperre();
-      fertig = null;
-      setze(starteLauf(plan, store.uebungen(), Date.now(), crypto.randomUUID()));
-      sichere(lauf);
-      neuZeichnen();
-    },
+    starte: plan => beginne(starteLauf(plan, store.uebungen(), Date.now(), crypto.randomUUID())),
+    starteUebung: uebung => beginne(starteEinzeln(uebung, EINZELN_MINUTEN, Date.now(), crypto.randomUUID())),
     setzeFort() {
       entsperre();
       setze(setzePause(wiederaufnahme(store.lauf(), Date.now()), false, Date.now()));
@@ -77,7 +86,6 @@ export function erstelleTraining(store, neuZeichnen) {
       entsperre();
       takt();
       setze(setzePause(lauf, !lauf.pause, Date.now()));
-      if (lauf.pause) displayAus();
       sichereJetzt();
       beimTick(); // nicht neu zeichnen: Video und Click sollen weiterlaufen können
     },
@@ -95,7 +103,7 @@ export function erstelleTraining(store, neuZeichnen) {
       entsperre();
       takt();
       const eintrag = eintragVon(lauf);
-      const danach = naechster(lauf, Date.now());
+      const danach = bereit(naechster(lauf, Date.now()));
       if (schritt(danach)) { setze(danach); sichere(danach, eintrag); neuZeichnen(); } else await this.beende();
     },
     async beende() {

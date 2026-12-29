@@ -1,5 +1,5 @@
 import { h } from '../dom.js';
-import { TEMPO_MAX, TEMPO_MIN, liesVideoId, liesZeit, loopSprung, naechstesTempo, pruefeLoop, zeigeZeit } from '../youtube.js';
+import { TEMPO_MAX, TEMPO_MIN, liesVideoId, liesZeit, loopAus, loopSprung, loopVorgabe, naechstesTempo, pruefeLoop, stelleLoop, zeigeZeit } from '../youtube.js';
 
 let api = null;
 const ladeApi = () => api ??= new Promise((resolve, reject) => {
@@ -22,7 +22,7 @@ const feld = (name, label, wert, rest) => h('label', { class: 'feld' }, label, h
 
 function zeige(uebung, ablage, store) {
   const { url } = uebung.inhalt;
-  let { start = null, ende = null } = uebung.inhalt;
+  let loop = loopAus(uebung.inhalt);
   let tempo = uebung.inhalt.tempo ?? 100;
   let player = null;
   let bereit = false;
@@ -54,30 +54,48 @@ function zeige(uebung, ablage, store) {
       store.merkeInhalt(uebung.id, { tempo }).catch(console.error);
     }, 700);
   }
-  const vonKnopf = h('button', { type: 'button', class: 'btn klein', onclick: () => setzeLoop('start') });
-  const bisKnopf = h('button', { type: 'button', class: 'btn klein', onclick: () => setzeLoop('ende') });
-  const ausKnopf = h('button', { type: 'button', class: 'btn klein', onclick: () => setzeLoop('aus') }, 'Loop aus');
+  const schalter = h('input', { type: 'checkbox', checked: loop.an, onchange: () => schalteLoop(schalter.checked) });
+  const kurz = h('span', { class: 'muted' });
+  const zeile = (was, name) => {
+    const eingabe = h('input', {
+      class: 'zeitfeld', autocomplete: 'off', 'aria-label': `Loop ${name}`, enterkeyhint: 'done',
+      onkeydown: e => { if (e.key === 'Enter') eingabe.blur(); },
+      onchange: () => { const wert = liesZeit(eingabe.value); if (wert === null || Number.isNaN(wert)) { meldung.textContent = 'Schreib Zeiten so: 3:45'; zeigeLoop(); } else setzeLoop(was, wert); },
+    });
+    const wert = () => loop[was] ?? Math.floor(player?.getDuration?.() ?? 0);
+    const el = h('div', { class: 'loopzeile' }, h('span', {}, name),
+      h('button', { type: 'button', class: 'rund', 'aria-label': `${name}: 1 Sekunde früher`, onclick: () => setzeLoop(was, wert() - 1) }, '−'), eingabe,
+      h('button', { type: 'button', class: 'rund', 'aria-label': `${name}: 1 Sekunde später`, onclick: () => setzeLoop(was, wert() + 1) }, '+'),
+      h('button', { type: 'button', class: 'btn klein', 'aria-label': `${name}: aktuelle Stelle`, onclick: () => { if (bereit) setzeLoop(was, Math.round(player.getCurrentTime())); } }, 'Jetzt'));
+    return { el, eingabe };
+  };
+  const von = zeile('von', 'Von'), bis = zeile('bis', 'Bis');
+  const zeiten = h('div', { class: 'loopzeiten' }, von.el, bis.el);
   function zeigeLoop() {
-    vonKnopf.textContent = start === null ? 'Loop ab hier' : `Ab ${zeigeZeit(start)}`;
-    bisKnopf.textContent = ende === null ? 'Loop bis hier' : `Bis ${zeigeZeit(ende)}`;
-    ausKnopf.hidden = start === null && ende === null;
+    schalter.checked = loop.an;
+    zeiten.hidden = !loop.an;
+    von.eingabe.value = zeigeZeit(loop.von);
+    bis.eingabe.value = loop.bis === null ? 'Ende' : zeigeZeit(loop.bis);
+    kurz.textContent = !loop.an && loop.gesetzt ? `${zeigeZeit(loop.von)} – ${loop.bis === null ? 'Ende' : zeigeZeit(loop.bis)}` : '';
   }
-  function setzeLoop(was) {
-    if (was === 'aus') start = ende = null;
-    else {
-      if (!bereit) return;
-      const jetzt = Math.round(player.getCurrentTime() * 10) / 10;
-      if (was === 'start') {
-        start = jetzt;
-        if (ende !== null && ende < start + 1) ende = null; // neuer Loop weiter hinten: Ende neu wählen
-      } else if (jetzt < (start ?? 0) + 1) {
-        meldung.textContent = 'Das Ende muss mindestens 1 Sekunde nach dem Anfang liegen.';
-        return;
-      } else ende = jetzt;
-    }
-    meldung.textContent = '';
+  function merkeLoop() {
+    loop.gesetzt = true;
     zeigeLoop();
-    store.merkeInhalt(uebung.id, { start, ende }).catch(console.error);
+    store.merkeInhalt(uebung.id, { start: loop.von, ende: loop.bis, loop: loop.an }).catch(console.error);
+  }
+  function setzeLoop(was, wert) {
+    meldung.textContent = '';
+    loop = { ...loop, ...stelleLoop(loop, was, wert, player?.getDuration?.()) };
+    merkeLoop();
+  }
+  // Ausschalten behält die Zeiten. Beim allerersten Einschalten: 15 s ab der aktuellen Stelle.
+  function schalteLoop(an) {
+    if (an && !loop.gesetzt) {
+      const jetzt = bereit ? Math.floor(player.getCurrentTime()) : 0;
+      loop = { ...loop, ...stelleLoop({ von: jetzt, bis: null }, 'bis', jetzt + 15, player?.getDuration?.()) };
+    }
+    loop.an = an;
+    merkeLoop();
   }
   // Manche Browser starten Videos mit Ton nur nach einem Tippen auf das Video selbst.
   function spiele() {
@@ -109,17 +127,17 @@ function zeige(uebung, ablage, store) {
       buehne.replaceChildren(ziel);
       player = new YT.Player(ziel, {
         width: '100%', height: '100%', videoId,
-        playerVars: { playsinline: 1, rel: 0, ...(start ? { start } : {}) },
+        playerVars: { playsinline: 1, rel: 0, ...(loop.an && loop.von ? { start: loop.von } : {}) },
         events: {
           onReady: () => { bereit = true; if (beendet) return ende_(); clearTimeout(langsam); meldung.textContent = ''; nochmal.hidden = true; if (tempo !== 100) player.setPlaybackRate(tempo / 100); if (sollSpielen) spiele(); },
           onError: e => scheitere(FEHLER[e.data] ?? 'Das Video lässt sich gerade nicht abspielen.', !FEHLER[e.data]),
-          onStateChange: e => { if (e.data === 1) { clearTimeout(blockiert); if (meldung.textContent.startsWith('Tippe')) meldung.textContent = ''; } if (e.data === 0 && (start !== null || ende !== null)) { player.seekTo(start ?? 0, true); player.playVideo(); } },
+          onStateChange: e => { if (e.data === 1) { clearTimeout(blockiert); if (meldung.textContent.startsWith('Tippe')) meldung.textContent = ''; } if (e.data === 0 && loop.an) { player.seekTo(loop.von, true); player.playVideo(); } },
         },
       });
     } catch { if (!beendet) scheitere('Für YouTube brauchst du Internet. Die Zeit läuft trotzdem weiter.', true); }
   }
   const waechter = setInterval(() => {
-    if (bereit && player.getPlayerState() === 1 && loopSprung(player.getCurrentTime(), start, ende)) player.seekTo(start ?? 0, true);
+    if (bereit && player.getPlayerState() === 1 && loopSprung(player.getCurrentTime(), loop)) player.seekTo(loop.von, true);
   }, 150);
   function ende_() {
     beendet = true;
@@ -136,7 +154,7 @@ function zeige(uebung, ablage, store) {
   return {
     el: h('div', { class: 'youtube' }, buehne,
       h('div', { class: 'steuerung' }, h('span', { class: 'muted' }, 'Tempo'), langsamer, anzeige, schneller),
-      h('div', { class: 'steuerung' }, vonKnopf, bisKnopf, ausKnopf),
+      h('div', { class: 'steuerung' }, h('label', { class: 'wahl' }, schalter, 'Loop'), kurz), zeiten,
       meldung, nochmal),
     start() { sollSpielen = true; if (bereit) spiele(); },
     pause(an) {
@@ -148,12 +166,17 @@ function zeige(uebung, ablage, store) {
 }
 
 export const youtube = {
-  felder: inhalt => [
-    feld('url', 'YouTube-Link', inhalt.url ?? '', { type: 'text', inputmode: 'url', placeholder: 'https://www.youtube.com/watch?v=…' }),
-    h('div', { class: 'knopfreihe' },
-      feld('start', 'Loop von (optional)', zeigeZeit(inhalt.start), { placeholder: '1:30' }),
-      feld('ende', 'bis', zeigeZeit(inhalt.ende), { placeholder: '2:15' })),
-  ],
+  felder(inhalt, ablage, store) {
+    const an = h('input', { type: 'checkbox', name: 'loop', checked: inhalt.url ? loopAus(inhalt).an : loopVorgabe(store.uebungen()) });
+    const zeit = { oninput: e => { if (e.target.value.trim()) an.checked = true; } }; // wer Zeiten einträgt, will den Loop
+    return [
+      feld('url', 'YouTube-Link', inhalt.url ?? '', { type: 'text', inputmode: 'url', placeholder: 'https://www.youtube.com/watch?v=…' }),
+      h('label', { class: 'wahl' }, an, h('span', {}, 'Loop', h('small', {}, 'Ohne Zeiten wiederholt sich das ganze Video.'))),
+      h('div', { class: 'knopfreihe' },
+        feld('start', 'Loop von (optional)', zeigeZeit(inhalt.start), { placeholder: '1:30', ...zeit }),
+        feld('ende', 'bis', zeigeZeit(inhalt.ende), { placeholder: '2:15', ...zeit })),
+    ];
+  },
   lies(form, alt) {
     const url = form.elements.url.value.trim();
     if (!liesVideoId(url)) throw new Error('Das ist kein YouTube-Link zu einem Video.');
@@ -161,7 +184,8 @@ export const youtube = {
     const ende = liesZeit(form.elements.ende.value);
     const fehler = pruefeLoop(start, ende);
     if (fehler) throw new Error(fehler);
-    return { url, start, ende, tempo: liesVideoId(alt.url) === liesVideoId(url) ? alt.tempo ?? 100 : 100 };
+    const gleich = liesVideoId(alt.url) === liesVideoId(url);
+    return { url, start, ende, loop: form.elements.loop.checked, tempo: gleich ? alt.tempo ?? 100 : 100 };
   },
   zeige,
 };

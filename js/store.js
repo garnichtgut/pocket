@@ -2,7 +2,7 @@
 // Was die Oberfläche zeigt, ist also immer schon gesichert.
 import { KATEGORIEN, STARTKATALOG, pruefeUebung } from './katalog.js';
 
-const STANDARD = { dauer: 30, gewichte: Object.fromEntries(KATEGORIEN.map(k => [k.id, k.gewicht])), geaendert: 0 };
+const STANDARD = { dauer: 30, autostart: true, einzaehlen: true, gewichte: Object.fromEntries(KATEGORIEN.map(k => [k.id, k.gewicht])), geaendert: 0 };
 
 export async function erstelleStore(db, { jetzt = Date.now, neueId = () => crypto.randomUUID(), beiAenderung = () => {} } = {}) {
   if (!(await db.lies('kv', 'startkatalog'))) {
@@ -79,7 +79,8 @@ export async function erstelleStore(db, { jetzt = Date.now, neueId = () => crypt
     },
 
     eintraege: () => [...eintraege.values()],
-    einstellungen: () => einstellungen,
+    // Mit Standardwerten, falls ein Gerät mit älterer App-Version neue Einstellungen noch nicht kennt.
+    einstellungen: () => ({ ...STANDARD, ...einstellungen }),
     lauf: () => lauf,
 
     async speichereEinstellungen(aenderung) {

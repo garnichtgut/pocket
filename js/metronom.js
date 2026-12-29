@@ -11,8 +11,8 @@ export const MUSTER = [
 export const muster = id => MUSTER.find(m => m.id === id) ?? MUSTER[0];
 export const begrenzeBpm = wert => Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(Number(wert)) || 60));
 
-// Takt -1 ist der Vorzähler. zeit = Beginn des aktuellen Viertels in Sekunden.
-export const anfang = zeit => ({ takt: -1, schlag: 0, zeit });
+// Takt -1 ist der Vorzähler, er lässt sich abschalten. zeit = Beginn des aktuellen Viertels in Sekunden.
+export const anfang = (zeit, vorzaehler = true) => ({ takt: vorzaehler ? -1 : 0, schlag: 0, zeit });
 
 // Alle Töne eines Viertels und der Beginn des nächsten. Zeiten werden je Viertel neu
 // aus dessen Anfang berechnet, deshalb summieren sich keine Rundungsfehler innerhalb der Unterteilung.

@@ -32,3 +32,7 @@ export function dateiplan(uebungen, lokal, jetzt) {
     weg: lokal.filter(d => !gebraucht.has(d.id) && jetzt - d.seit > TAG).map(d => d.id),
   };
 }
+
+// Breite einer PDF-Seite in Bildpunkten: Displayauflösung mal 1,5 als Zoomreserve.
+// Nach oben begrenzt, weil Handys bei sehr großen Flächen nichts mehr anzeigen.
+export const zielbreite = (cssBreite, dichte) => Math.round(Math.min(2600, cssBreite * Math.max(2, dichte || 1) * 1.5));

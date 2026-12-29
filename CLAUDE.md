@@ -50,4 +50,5 @@ Code, den der Nutzer nicht erklären könnte, kurz erklären, wenn er danach fra
 - 4 fertig: Metronom mit Vorzähler und Pyramide. Muster stehen als Daten in `js/metronom.js`, Töne werden auf der Audio-Uhr vorausgeplant.
 - 5 fertig: Bild- und PDF-Upload. Dateien liegen zuerst auf dem Gerät, dann im privaten Bucket `dateien`. PDFs zeigt pdf.js aus `vendor/pdfjs/` (feste Version, mit Prüfsumme geholt).
 - Alpha, Runde 1: Autostart mit Einzählen, Loop-Knöpfe am Video, neue Versionen laden sich von selbst.
+- Alpha, Runde 2: Übungen direkt aus dem Katalog starten (5 min), Noten scharf und im Vollbild, Loop als Schalter mit Von/Bis, Autostart und Einzählen abschaltbar, Kalender fasst gleiche Übungen pro Tag zusammen.
 - **Stopp: Alpha.** Praxistest des Nutzers, danach Feedbackrunden bis zur Beta. Auf einem echten iPhone ist noch nichts getestet.

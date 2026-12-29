@@ -1,4 +1,4 @@
-import { h } from '../dom.js';
+import { h, symbol } from '../dom.js';
 import { KATEGORIEN } from '../katalog.js';
 import { klick } from '../klang.js';
 import { MINUTE, abgelaufen, anzeige, schritt } from '../lauf.js';
@@ -8,11 +8,6 @@ import { gewichtung as gewichtungsdialog } from './gewichtung.js';
 
 let plan = null;
 const katName = id => KATEGORIEN.find(k => k.id === id).name;
-const symbol = pfad => {
-  const huelle = h('span', { class: 'symbol' });
-  huelle.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${pfad}"/></svg>`;
-  return huelle;
-};
 
 export function ueben(app) {
   if (app.training.laeuft()) return uebeansicht(app);
@@ -114,44 +109,77 @@ function uebeansicht(app) {
   const danach = lauf.schritte[lauf.index + 1];
   const inhalt = typ(s.uebung.typ).zeige(s.uebung, app.ablage, store, training);
   const pauseknopf = h('button', { type: 'button', class: 'btn gross', onclick: () => training.pause() });
+  const weiterknopf = h('button', { type: 'button', class: 'btn primaer gross naechste', onclick: () => training.weiter() },
+    danach ? [h('span', {}, 'Nächste Übung starten'), h('small', {}, `${danach.soll / MINUTE} min`)] : 'Fertig');
   const vorlauf = einzaehler();
   let pausiert = null;
   let begonnen = false;
   const uhr = h('div', { class: 'uhr', role: 'timer' });
   const balken = h('div', { class: 'balken' }, h('i'));
+  const ecke = h('button', { type: 'button', class: 'ecke', 'aria-label': 'Bedienung ein- und ausblenden', onclick: () => ansicht.classList.toggle('bedienung') });
   const warnung = h('p', { class: 'fehler', role: 'alert' });
   const zeige = () => {
     const l = training.lauf();
     if (!l) return;
     if (l.pause !== pausiert) {
-      if (!l.pause && !begonnen) { begonnen = true; if (inhalt.start) inhalt.start(); else vorlauf.start(); }
+      if (!l.pause && !begonnen) {
+        begonnen = true;
+        ansicht.classList.remove('bedienung');
+        if (inhalt.start) inhalt.start(); else if (store.einstellungen().einzaehlen) vorlauf.start();
+      }
       else if (begonnen) { if (l.pause) vorlauf.stopp(); inhalt.pause?.(l.pause); }
       pausiert = l.pause;
-      pauseknopf.textContent = pausiert ? 'Weiterüben' : 'Pause';
+      pauseknopf.textContent = !begonnen ? 'Start' : pausiert ? 'Weiterüben' : 'Pause';
+      // Hervorgehoben ist, was als Nächstes dran ist.
+      pauseknopf.classList.toggle('primaer', !begonnen);
+      weiterknopf.classList.toggle('primaer', begonnen);
     }
     uhr.textContent = anzeige(l);
     uhr.classList.toggle('fertig', abgelaufen(l));
+    ecke.textContent = `${l.pause ? '❚❚ ' : ''}${uhr.textContent}`;
+    ecke.classList.toggle('fertig', abgelaufen(l));
     balken.firstChild.style.width = `${Math.min(100, 100 * l.gezaehlt / schritt(l).soll)}%`;
     warnung.textContent = training.speicherfehler() ? 'Speichern klappt gerade nicht. Lass die App offen.' : '';
   };
-  zeige();
-  training.beiTick(zeige);
-  app.beimVerlassen(() => { training.beiTick(() => {}); vorlauf.stopp(); inhalt.ende?.(); });
-  return [h('section', { class: 'uebe' },
+  // Noten im Vollbild: auf dem quer gehaltenen Handy von selbst, sonst per Knopf.
+  const quer = matchMedia('(orientation: landscape) and (max-height: 32rem)');
+  const vollbild = an => {
+    ansicht.classList.toggle('voll', an);
+    ansicht.classList.toggle('bedienung', an && !begonnen); // ohne Autostart ist „Start“ gleich zu sehen
+    document.body.classList.toggle('vollbild', an);
+  };
+  const beiDrehung = () => vollbild(quer.matches || Boolean(document.fullscreenElement));
+  // Vollbild mit Esc oder Zurück-Geste verlassen
+  const beiVollbild = () => { if (!document.fullscreenElement && !quer.matches) vollbild(false); };
+  const perKnopf = an => {
+    vollbild(an);
+    // Blendet auch die Browserleisten aus, wo das geht (nicht auf dem iPhone).
+    if (an) document.documentElement.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  };
+  app.beimVerlassen(() => { training.beiTick(() => {}); vorlauf.stopp(); inhalt.ende?.(); quer.removeEventListener('change', beiDrehung); document.removeEventListener('fullscreenchange', beiVollbild); document.body.classList.remove('vollbild'); });
+  const ansicht = h('section', { class: 'uebe' },
     h('header', {},
       h('span', {}, `${katName(s.kategorie)} · ${lauf.index + 1} von ${lauf.schritte.length}`),
       h('button', { type: 'button', class: 'btn leise', onclick: () => training.beende() }, 'Beenden')),
     h('h1', {}, s.uebung.name),
-    h('div', { class: 'inhalt' }, inhalt.el, vorlauf.el),
-    warnung, uhr, balken,
+    h('div', { class: 'inhalt' }, inhalt.el, vorlauf.el,
+      inhalt.vollbild && h('button', { type: 'button', class: 'rund aufgross', 'aria-label': 'Vollbild', onclick: () => perKnopf(true) }, symbol('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'))),
+    warnung, uhr, balken, inhalt.vollbild && ecke,
     h('div', { class: 'knopfreihe uebeknoepfe' },
+      inhalt.vollbild && h('button', { type: 'button', class: 'btn gross nur-voll', onclick: () => perKnopf(false) }, 'Vollbild aus'),
       pauseknopf,
-      h('button', { type: 'button', class: 'btn primaer gross', onclick: () => training.weiter() },
-        danach ? [h('span', {}, 'Nächste Übung starten'), h('small', {}, `${danach.soll / MINUTE} min`)] : 'Fertig')),
-    h('p', { class: 'muted danach' }, danach ? `Danach: ${katName(danach.kategorie)} – ${danach.uebung.name}` : 'Letzte Übung'))];
+      weiterknopf),
+    h('p', { class: 'muted danach' }, danach ? `Danach: ${katName(danach.kategorie)} – ${danach.uebung.name}` : 'Letzte Übung'));
+  zeige();
+  training.beiTick(zeige);
+  if (inhalt.vollbild) { beiDrehung(); quer.addEventListener('change', beiDrehung); document.addEventListener('fullscreenchange', beiVollbild); }
+  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  return [ansicht];
 }
 
 function abschluss({ training, neuZeichnen }) {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   const eintraege = training.fertig();
   const minuten = eintraege.reduce((summe, e) => summe + e.minuten, 0);
   return [h('section', { class: 'abschluss' },

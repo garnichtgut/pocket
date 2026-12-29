@@ -4,18 +4,22 @@ import { BPM_MAX, BPM_MIN, MUSTER, SCHLAEGE, anfang, begrenzeBpm, holeAuf, muste
 
 const KLANG = { eins: [1760, 0.5], schlag: [1175, 0.38], teil: [620, 0.24] };
 
+// Firefox kann unter Linux beim Abfragen von outputLatency komplett einfrieren (Mozilla-Bug 2096427).
+// Dort eilt die Anzeige dem Ton deshalb um die Verzögerung der Tonausgabe voraus.
+const FIREFOX = navigator.userAgent.includes('Firefox');
+
 // Plant Töne ein Stück im Voraus auf der Audio-Uhr. Die ist genau, JavaScript-Timer sind es nicht.
-function erstelleKlick({ bpm, stufen, beiTon }) {
+function erstelleKlick({ bpm, stufen, vorzaehler, beiTon }) {
   let audio = null, busse = null, stelle = null, timer = null, bild = null, geplant = [], quellen = new Set();
   const an = { klick: true, teil: true };
 
-  function ton({ zeit, art, vorzaehler }) {
+  function ton({ zeit, art, vorzaehler: zaehltVor }) {
     const [frequenz, laut] = KLANG[art];
     const osc = new OscillatorNode(audio, { frequency: frequenz, type: art === 'teil' ? 'triangle' : 'sine' });
     const gain = new GainNode(audio, { gain: 0 });
     gain.gain.setValueAtTime(laut, zeit);
     gain.gain.exponentialRampToValueAtTime(0.0001, zeit + 0.05);
-    osc.connect(gain).connect(vorzaehler ? busse.aus : art === 'teil' ? busse.teil : busse.klick);
+    osc.connect(gain).connect(zaehltVor ? busse.aus : art === 'teil' ? busse.teil : busse.klick);
     osc.start(zeit);
     osc.stop(zeit + 0.06);
     quellen.add(osc);
@@ -33,7 +37,7 @@ function erstelleKlick({ bpm, stufen, beiTon }) {
     }
   }
   function zeichne() {
-    const jetzt = audio.currentTime - (audio.outputLatency || 0);
+    const jetzt = audio.currentTime - (FIREFOX ? 0 : audio.outputLatency || 0);
     let aktuell = null;
     while (geplant.length && geplant[0].zeit <= jetzt) aktuell = geplant.shift();
     if (aktuell) beiTon(aktuell);
@@ -51,7 +55,7 @@ function erstelleKlick({ bpm, stufen, beiTon }) {
       busse = { aus, klick: new GainNode(audio, { gain: an.klick ? 1 : 0 }), teil: new GainNode(audio, { gain: an.teil ? 1 : 0 }) };
       busse.klick.connect(aus);
       busse.teil.connect(aus);
-      stelle = anfang(audio.currentTime + 0.12);
+      stelle = anfang(audio.currentTime + 0.12, vorzaehler);
       geplant = [];
       timer = setInterval(plane, 25);
       document.addEventListener('visibilitychange', beiWechsel);
@@ -86,7 +90,7 @@ function zeige(uebung, ablage, store, training) {
     neben.textContent = mitStufen ? 'Schläge pro Viertel, 1 Takt pro Stufe' : 'Viertelklick';
     for (const p of punkte.children) p.className = '';
   };
-  const klick = erstelleKlick({ bpm, stufen: m.stufen, beiTon(t) {
+  const klick = erstelleKlick({ bpm, stufen: m.stufen, vorzaehler: store.einstellungen().einzaehlen, beiTon(t) {
     gross.classList.toggle('ruhig', t.vorzaehler);
     gross.textContent = String(t.vorzaehler ? SCHLAEGE - t.schlag : mitStufen ? t.stufe : t.schlag + 1);
     neben.textContent = t.vorzaehler ? 'Vorzähler' : mitStufen ? `Danach: ${t.naechste}` : 'Viertelklick';

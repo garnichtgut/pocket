@@ -29,7 +29,8 @@ Stand 29.12.2026. Die Entscheidungen stammen vom Nutzer. Mit *(Claude)* markiert
    - Ein laufender Click **läuft weiter**, bis du ihn stoppst.
    - Der Timer **zählt weiter hoch**. Volle weitergespielte Minuten landen auch im Tracker.
    - Mit dem Knopf **„Nächste Übung starten – 5 min“** geht es zur nächsten Kategorie, nie automatisch.
-   - Jede Übung **startet von selbst**, die Übezeit läuft sofort los: Videos spielen direkt ab, das Metronom beginnt mit dem Vorzähler, alles andere zählt von 4 herunter.
+   - Jede Übung **startet von selbst**, die Übezeit läuft sofort los: Videos spielen direkt ab, das Metronom beginnt mit dem Vorzähler, alles andere zählt von 4 herunter. In den Einstellungen lassen sich **Autostart** (aus: jede Übung wartet auf „Start“) und **Einzählen** abschalten.
+   - **Direktstart**: Der Play-Knopf im Katalog startet eine einzelne Übung sofort mit 5 min. Getrackt wird sie wie jede andere.
 6. **Pause und Unterbrechung**: Es gibt einen Pause-Knopf, das Display bleibt beim Üben an. Im Hintergrund zählt die Zeit bis zur doppelten Übezeit der Übung weiter, danach nur noch bei sichtbarer App. Nach Schließen oder Absturz lässt sich die Session fortsetzen.
 
 ## Kategorien
@@ -49,16 +50,16 @@ Warmup · Technik · Timing · Unabhängigkeit · Repertoire/Vokabular · Zu Mus
 | Typ | Inhalt | Besonderheiten |
 | --- | --- | --- |
 | **Sticking** | Text-Notation | 4er-Gruppen pro Zählzeit. Die Zeilen bleiben so, wie sie eingegeben sind (im Startkatalog 2 Takte pro Zeile). Wiederholt sich eine Gruppe, wird sie kompakt angezeigt: `RLRL ×4` *(Claude)*. Alle Zeilen einer Übung sind gleichzeitig untereinander sichtbar (auch Wechsel der Führungshand innerhalb einer Übung). |
-| **YouTube** | Link plus optionaler Loop-Abschnitt (Start/Ende), beim Üben per Knopf setzbar („Loop ab hier“, „Loop bis hier“, „Loop aus“) | Tempo in ±5-%-Schritten (getestet in Chromium und Firefox, 1 % kann der Player nicht). |
+| **YouTube** | Link plus optionaler Loop. Schalter „Loop“ mit „Von“ und „Bis“ auf ganze Sekunden, beim Üben jederzeit anpassbar. Aus heißt: Das Video läuft normal, die Zeiten bleiben gespeichert. An heißt: Es startet am Loop-Anfang. Ohne Zeiten wiederholt sich das ganze Video. Neue Videos übernehmen an/aus vom zuletzt benutzten Video | Tempo in ±5-%-Schritten (getestet in Chromium und Firefox, 1 % kann der Player nicht). |
 | **Metronom** | BPM (selbst eingestellt) + Muster | 1 Takt Vorzähler, 4/4-Takt. Standard ist ein reiner Viertelklick. Unterteilungs-Pyramide als zweites Muster: Sie unterteilt jeden Viertelpuls, 1–8–2, **1 Takt pro Stufe**, danach wieder von vorn *(Claude)*. „Klick“ und „Subdivision“ getrennt an und aus. Zum Mitlesen wird die aktuelle Stufe groß angezeigt *(Claude)*. |
-| **Datei** | Bild oder PDF (später auch Audio) | Upload, wird zwischen den Geräten synchronisiert. |
+| **Datei** | Bild oder PDF (später auch Audio) | Upload, wird zwischen den Geräten synchronisiert. Vollbild mit kleinem Timer in der Ecke und Fortschrittsbalken: auf dem quer gehaltenen Handy von selbst, sonst per Knopf. |
 | **Frei** | nur der Timer | z. B. „Zu Musik spielen“. |
 
 ## Tracking
 - Die **Dauer** wird pro Übung automatisch gespeichert, inklusive der nach dem Countdown weitergespielten vollen Minuten.
 - **BPM** wird bei Metronom-Übungen gespeichert. Es ist eine **Notiz, kein Fortschrittsmaß**. Ein Diagramm gibt es vorerst nicht.
-- **Notizen**: eine optionale kurze Notiz pro Eintrag, erreichbar über den Kalender. Beim Üben wird nicht danach gefragt.
-- **Kalender**: Die Übetage auf einen Blick. Ein Tag wird **grün**, sobald mindestens eine Übung abgeschlossen ist. Es muss keine ganze Session sein. **Abgeschlossen = der Countdown der Übung ist abgelaufen** (Entscheidung 29.12.). Wer vorher auf „Weiter“ tippt, bekommt die vollen Minuten trotzdem getrackt. Unter 1 Minute wird nichts gespeichert. **Tipp auf einen Tag**: Zeit pro Kategorie, darunter die Übungen. **Tipp auf eine Übung**: BPM und Notiz.
+- **Notizen**: eine optionale kurze Notiz pro Übung und Tag, erreichbar über den Kalender. Beim Üben wird nicht danach gefragt.
+- **Kalender**: Die Übetage auf einen Blick. Ein Tag wird **grün**, sobald mindestens eine Übung abgeschlossen ist. Es muss keine ganze Session sein. **Abgeschlossen = der Countdown der Übung ist abgelaufen** (Entscheidung 29.12.). Wer vorher auf „Weiter“ tippt, bekommt die vollen Minuten trotzdem getrackt. Unter 1 Minute wird nichts gespeichert. **Tipp auf einen Tag**: Zeit pro Kategorie, darunter die Übungen. Mehrere Durchgänge derselben Übung an einem Tag stehen als eine Zeile mit der Summe da (10 × 1 min = 10 min). **Tipp auf eine Übung**: BPM und Notiz.
 
 ## Aussehen und Sprache
 - Sprache: **Deutsch**.

@@ -26,12 +26,25 @@ export function tagesstatus(eintraege) {
   return status;
 }
 
+// Mehrere Durchgänge derselben Übung an einem Tag werden zu einer Zeile. Gespeichert bleiben sie einzeln.
+function fasseZusammen(eintraege) {
+  const gruppen = new Map();
+  for (const e of eintraege) gruppen.set(e.uebungId, [...(gruppen.get(e.uebungId) ?? []), e]);
+  return [...gruppen.values()].map(liste => ({
+    ids: liste.map(e => e.id),
+    name: liste.at(-1).name,
+    minuten: liste.reduce((s, e) => s + e.minuten, 0),
+    bpm: [...new Set(liste.map(e => e.bpm).filter(Boolean))].sort((a, b) => a - b),
+    notiz: [...new Set(liste.map(e => e.notiz).filter(Boolean))].join(' · '),
+  }));
+}
+
 export function tagesdetails(eintraege, tag) {
   const desTages = eintraege.filter(e => e.tag === tag).sort((a, b) => a.start - b.start);
   return KATEGORIEN
     .map(kategorie => {
       const liste = desTages.filter(e => e.kategorie === kategorie.id);
-      return { kategorie, eintraege: liste, minuten: liste.reduce((s, e) => s + e.minuten, 0) };
+      return { kategorie, uebungen: fasseZusammen(liste), minuten: liste.reduce((s, e) => s + e.minuten, 0) };
     })
-    .filter(g => g.eintraege.length);
+    .filter(g => g.uebungen.length);
 }

@@ -1,4 +1,5 @@
 import { h } from '../dom.js';
+import { zielbreite } from '../datei.js';
 
 let pdfjs = null;
 async function ladePdfjs() {
@@ -20,28 +21,52 @@ function betrachter(dateiId, ablage) {
     aufraeumen.push(() => aufgabe.destroy());
     const pdf = await aufgabe.promise;
     if (beendet) return;
-    // Seiten erst zeichnen, wenn sie in die Nähe kommen: Auch lange Noten bleiben schnell.
-    const sicht = new IntersectionObserver(eintraege => {
-      for (const e of eintraege) if (e.isIntersecting) { sicht.unobserve(e.target); zeichne(e.target).catch(err => { if (!beendet) console.warn(err); }); }
-    }, { root: el, rootMargin: '800px' });
-    aufraeumen.push(() => sicht.disconnect());
-    async function zeichne(canvas) {
-      const seite = await pdf.getPage(Number(canvas.dataset.seite));
-      const breite = canvas.clientWidth * Math.min(2, Math.max(1.5, devicePixelRatio || 1));
-      const viewport = seite.getViewport({ scale: breite / seite.getViewport({ scale: 1 }).width });
-      canvas.width = Math.floor(viewport.width);
-      canvas.height = Math.floor(viewport.height);
-      canvas.style.aspectRatio = 'auto';
-      await seite.render({ canvas, viewport }).promise;
-      canvas.dataset.fertig = '1';
-    }
     const erste = (await pdf.getPage(1)).getViewport({ scale: 1 });
     if (beendet) return;
-    const seiten = Array.from({ length: pdf.numPages }, (_, i) => h('canvas', {
-      'data-seite': i + 1, role: 'img', 'aria-label': `Seite ${i + 1} von ${pdf.numPages}`, style: `aspect-ratio: ${erste.width} / ${erste.height}`,
+    const seiten = Array.from({ length: pdf.numPages }, (_, i) => ({
+      nr: i + 1, nah: false, breite: 0, auftrag: null,
+      canvas: h('canvas', { role: 'img', 'aria-label': `Seite ${i + 1} von ${pdf.numPages}`, style: `aspect-ratio: ${erste.width} / ${erste.height}` }),
     }));
-    el.replaceChildren(...seiten);
-    seiten.forEach(s => sicht.observe(s));
+    el.replaceChildren(...seiten.map(s => s.canvas));
+
+    // Zeichnet in echter Displayauflösung plus Reserve zum Hineinzoomen.
+    async function zeichne(s) {
+      const ziel = s.nah ? zielbreite(s.canvas.clientWidth, devicePixelRatio) : 0;
+      if (ziel === s.breite) return;
+      s.breite = ziel;
+      const vorher = s.auftrag;
+      vorher?.cancel();
+      await vorher?.promise.catch(() => {});
+      if (beendet || s.breite !== ziel) return;
+      if (!ziel) { s.canvas.width = s.canvas.height = 0; delete s.canvas.dataset.fertig; return; } // Speicher freigeben
+      const seite = await pdf.getPage(s.nr);
+      if (beendet || s.breite !== ziel) return;
+      const eins = seite.getViewport({ scale: 1 });
+      const viewport = seite.getViewport({ scale: ziel / eins.width });
+      s.canvas.style.aspectRatio = `${eins.width} / ${eins.height}`;
+      s.canvas.width = Math.floor(viewport.width);
+      s.canvas.height = Math.floor(viewport.height);
+      s.auftrag = seite.render({ canvas: s.canvas, viewport });
+      await s.auftrag.promise;
+      s.canvas.dataset.fertig = '1';
+    }
+    const versuche = s => zeichne(s).catch(err => { if (!beendet && err.name !== 'RenderingCancelledException') console.warn(err); });
+    // Nur Seiten in der Nähe zeichnen: Auch lange Noten bleiben schnell.
+    const sicht = new IntersectionObserver(eintraege => {
+      for (const e of eintraege) { const s = seiten.find(x => x.canvas === e.target); s.nah = e.isIntersecting; versuche(s); }
+    }, { root: el, rootMargin: '1200px' });
+    seiten.forEach(s => sicht.observe(s.canvas));
+    // Nach Drehen oder Vollbild neu zeichnen und an der gleichen Stelle bleiben.
+    let breite = el.clientWidth, warte = null;
+    const groesse = new ResizeObserver(() => {
+      if (!el.clientWidth || el.clientWidth === breite) return;
+      el.scrollTop *= el.clientWidth / breite;
+      breite = el.clientWidth;
+      clearTimeout(warte);
+      warte = setTimeout(() => seiten.filter(s => s.nah).forEach(versuche), 200);
+    });
+    groesse.observe(el);
+    aufraeumen.push(() => { sicht.disconnect(); groesse.disconnect(); clearTimeout(warte); });
   }
   function zeigeBild(bytes, typ) {
     const url = URL.createObjectURL(new Blob([bytes], { type: typ }));
@@ -69,7 +94,7 @@ function betrachter(dateiId, ablage) {
     el.replaceChildren(h('p', { class: 'muted', role: 'status' }, text), h('button', { type: 'button', class: 'btn klein', onclick: starte }, 'Noch einmal versuchen'));
   }
   starte();
-  return { el, ende() { beendet = true; for (const f of aufraeumen) Promise.resolve(f()).catch(() => {}); } };
+  return { el, vollbild: true, ende() { beendet = true; for (const f of aufraeumen) Promise.resolve(f()).catch(() => {}); } };
 }
 
 export const datei = {

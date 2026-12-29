@@ -52,3 +52,8 @@ test('BPM bleiben im Rahmen, Startübungen nutzen bekannte Muster', () => {
   for (const u of STARTKATALOG.filter(x => x.typ === 'metronom')) assert.ok(MUSTER.some(m => m.id === u.inhalt.muster));
   assert.equal(muster('gibtsnicht').id, 'viertel');
 });
+
+test('Ohne Einzählen geht es direkt mit Takt 1 los', () => {
+  assert.equal(viertel(anfang(0, false), 60, [3]).toene.length, 3);
+  assert.equal(viertel(anfang(0, false), 60, [3]).toene[0].vorzaehler, false);
+});

@@ -11,3 +11,10 @@ export function h(tag, props = {}, ...children) {
   el.append(...children.flat().filter(c => c !== null && c !== undefined && c !== false));
   return el;
 }
+
+// Symbol aus einem festen SVG-Pfad (nie aus Nutzereingaben).
+export function symbol(pfad) {
+  const huelle = h('span', { class: 'symbol' });
+  huelle.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${pfad}"/></svg>`;
+  return huelle;
+}

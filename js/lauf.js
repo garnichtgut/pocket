@@ -12,6 +12,12 @@ export function starteLauf(plan, uebungen, jetzt, id) {
   return { id, schritte, index: 0, gezaehlt: 0, start: jetzt, zuletzt: jetzt, pause: false };
 }
 
+// Eine einzelne Übung direkt aus dem Katalog.
+export const starteEinzeln = (uebung, minuten, jetzt, id) => ({
+  id, schritte: [{ id: `${id}-0`, kategorie: uebung.kategorie, soll: minuten * MINUTE, uebung }],
+  index: 0, gezaehlt: 0, start: jetzt, zuletzt: jetzt, pause: false,
+});
+
 export const schritt = lauf => lauf.schritte[lauf.index] ?? null;
 export const abgelaufen = lauf => lauf.gezaehlt >= schritt(lauf).soll;
 export const volleMinuten = lauf => Math.floor(lauf.gezaehlt / MINUTE);

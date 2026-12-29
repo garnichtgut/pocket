@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_BYTES, dateiplan, erkenneTyp, pruefeDatei } from '../js/datei.js';
+import { MAX_BYTES, dateiplan, erkenneTyp, pruefeDatei, zielbreite } from '../js/datei.js';
 import { erstelleAblage } from '../js/ablage.js';
 import { speicherDb } from '../js/db.js';
 import { erstelleStore } from '../js/store.js';
@@ -80,4 +80,9 @@ test('Kein Platz auf dem Gerät: verständliche Meldung, nichts Halbes', async (
   const a = await geraet(server());
   a.db.schreibe = async () => { throw new Error('QuotaExceeded'); };
   await assert.rejects(a.ablage.nimmAuf(PDF.buffer), /zu wenig Platz/);
+});
+
+test('PDF wird mindestens in voller Displayauflösung gezeichnet', () => {
+  for (const [breite, dichte] of [[328, 3], [360, 2.625], [700, 1], [740, 3]]) assert.ok(zielbreite(breite, dichte) >= breite * dichte, `${breite}@${dichte}`);
+  assert.ok(zielbreite(3000, 3) <= 2600);
 });

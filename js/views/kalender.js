@@ -43,20 +43,26 @@ function tagesansicht(store, eintraege) {
       summe > 0 && h('strong', {}, `${summe} min`)),
     gruppen.length ? gruppen.map(g => h('div', { class: 'gruppe' },
       h('div', { class: 'gruppenkopf' }, h('strong', {}, g.kategorie.name), h('span', {}, `${g.minuten} min`)),
-      g.eintraege.map(e => eintragsansicht(store, e))))
+      g.uebungen.map(u => uebungszeile(store, u))))
       : h('p', { class: 'muted' }, 'An diesem Tag ist nichts eingetragen.'));
 }
 
-function eintragsansicht(store, e) {
+function uebungszeile(store, u) {
   const meldung = h('small', { role: 'status' });
+  // Eine Notiz pro Übung und Tag: Sie steht beim letzten Durchgang, die übrigen werden erst danach geleert.
+  const speichere = async text => {
+    const [letzter, ...rest] = [...u.ids].reverse();
+    await store.speichereNotiz(letzter, text);
+    for (const id of rest) await store.speichereNotiz(id, '');
+  };
   return h('details', {},
-    h('summary', {}, h('span', {}, e.name), h('small', {}, `${e.minuten} min`)),
-    e.bpm && h('p', {}, `${e.bpm} BPM`),
+    h('summary', {}, h('span', {}, u.name), h('small', {}, `${u.minuten} min`)),
+    u.bpm.length > 0 && h('p', {}, `${u.bpm.length > 1 ? `${u.bpm[0]}–${u.bpm.at(-1)}` : u.bpm[0]} BPM`),
     h('label', { class: 'feld' }, 'Notiz',
       h('input', {
-        value: e.notiz ?? '', maxlength: 300, autocomplete: 'off', placeholder: 'z. B. linke Hand noch unruhig', enterkeyhint: 'done',
+        value: u.notiz, maxlength: 300, autocomplete: 'off', placeholder: 'z. B. linke Hand noch unruhig', enterkeyhint: 'done',
         onkeydown: event => { if (event.key === 'Enter') event.target.blur(); },
-        onchange: event => store.speichereNotiz(e.id, event.target.value).then(
+        onchange: event => speichere(event.target.value).then(
           () => { meldung.textContent = 'Gespeichert'; },
           () => { meldung.textContent = 'Speichern hat nicht geklappt. Versuch es noch einmal.'; }),
       })),

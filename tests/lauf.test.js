@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MINUTE, abgelaufen, anzeige, eintragVon, naechster, setzePause, starteLauf, tagVon, ticke, wiederaufnahme } from '../js/lauf.js';
+import { MINUTE, abgelaufen, anzeige, eintragVon, naechster, setzePause, starteEinzeln, starteLauf, tagVon, ticke, wiederaufnahme } from '../js/lauf.js';
 import { monatsraster, tagesdetails, tagesstatus, verschiebeMonat } from '../js/kalender.js';
 
 const T0 = new Date(2026, 11, 29, 18, 0).getTime();
@@ -94,8 +94,24 @@ test('Tag wird grün, sobald eine Übung abgeschlossen ist', () => {
 });
 
 test('Tagesdetails: Zeit pro Kategorie, darunter die Übungen', () => {
-  const e = (kategorie, minuten, start, tag = 'x') => ({ kategorie, minuten, start, tag });
+  const e = (kategorie, minuten, start, tag = 'x') => ({ kategorie, minuten, start, tag, id: `${start}`, uebungId: `${start}` });
   const d = tagesdetails([e('musik', 5, 3), e('technik', 4, 2), e('technik', 6, 1), e('technik', 9, 1, 'y')], 'x');
-  assert.deepEqual(d.map(g => [g.kategorie.id, g.minuten, g.eintraege.map(x => x.start)]),
-    [['technik', 10, [1, 2]], ['musik', 5, [3]]]);
+  assert.deepEqual(d.map(g => [g.kategorie.id, g.minuten, g.uebungen.flatMap(x => x.ids)]),
+    [['technik', 10, ['1', '2']], ['musik', 5, ['3']]]);
+});
+
+test('Einzelne Übung aus dem Katalog zählt genauso', () => {
+  const l = uebe(starteEinzeln({ ...uebungen[0], kategorie: 'timing' }, 5, T0, 'E'), 5 * MINUTE);
+  const e = eintragVon(l);
+  assert.deepEqual([e.kategorie, e.minuten, e.abgeschlossen, e.bpm], ['timing', 5, true, 80]);
+  assert.equal(eintragVon(naechster(l, l.zuletzt)), null);
+});
+
+test('Kalender: gleiche Übung an einem Tag ist eine Zeile mit der Summe', () => {
+  const e = (nr, uebungId, minuten, rest) => ({ id: `e${nr}`, tag: '2026-12-29', start: nr, kategorie: 'timing', uebungId, name: uebungId, minuten, ...rest });
+  const liste = [...Array.from({ length: 10 }, (_, i) => e(i, 'a', 1, { bpm: i ? 80 : 95, notiz: i < 2 ? 'gut' : i === 5 ? 'besser' : '' })), e(11, 'b', 3), { ...e(12, 'a', 7), tag: '2026-12-28' }];
+  const [g] = tagesdetails(liste, '2026-12-29');
+  assert.equal(g.minuten, 13);
+  assert.deepEqual(g.uebungen.map(u => [u.name, u.minuten, u.ids.length]), [['a', 10, 10], ['b', 3, 1]]);
+  assert.deepEqual([g.uebungen[0].bpm, g.uebungen[0].notiz], [[80, 95], 'gut · besser']);
 });

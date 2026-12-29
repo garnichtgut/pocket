@@ -1,11 +1,11 @@
-import { h } from '../dom.js';
+import { h, symbol } from '../dom.js';
 import { typ as inhaltstyp } from '../typen/index.js';
 import { KATEGORIEN, STATUS, TYPEN, gruppiert, zaehleStatus } from '../katalog.js';
 
 let filter = 'aktiv';
 const typName = id => TYPEN.find(t => t.id === id).name;
 
-export function uebungen({ store, neuZeichnen, ablage }, id) {
+export function uebungen({ store, neuZeichnen, ablage, training }, id) {
   if (id === 'neu') return formular(store, null, ablage);
   if (id) {
     const uebung = store.uebung(id);
@@ -26,7 +26,9 @@ export function uebungen({ store, neuZeichnen, ablage }, id) {
     gruppen.length ? gruppen.map(g => h('section', {},
       h('h2', {}, g.kategorie.name),
       h('ul', { class: 'liste' }, g.uebungen.map(u => h('li', {},
-        h('a', { href: `#uebungen/${u.id}` }, h('span', {}, u.name), h('small', {}, typName(u.typ))))))))
+        h('a', { href: `#uebungen/${u.id}` }, h('span', {}, u.name), h('small', {}, typName(u.typ))),
+        h('button', { type: 'button', class: 'rund los', 'aria-label': `${u.name} jetzt üben`, title: 'Jetzt üben', onclick: () => { training.starteUebung(u); location.hash = '#ueben'; } },
+          symbol('M8 5l11 7-11 7z')))))))
       : h('p', { class: 'leer' }, `Keine Übung mit Status „${STATUS.find(s => s.id === filter).name}“.`),
   ];
 }
@@ -36,7 +38,7 @@ const auswahl = (name, label, liste, wert, onchange) => h('label', { class: 'fel
 
 function formular(store, uebung, ablage) {
   const felder = h('div', { class: 'formular' });
-  const zeigeFelder = id => felder.replaceChildren(...inhaltstyp(id).felder(id === uebung?.typ ? uebung.inhalt : {}, ablage));
+  const zeigeFelder = id => felder.replaceChildren(...inhaltstyp(id).felder(id === uebung?.typ ? uebung.inhalt : {}, ablage, store));
   zeigeFelder(uebung?.typ ?? 'frei');
   let speichert = false;
   const fehler = h('p', { class: 'fehler', role: 'alert' });

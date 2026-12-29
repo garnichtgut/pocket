@@ -248,6 +248,58 @@ body.uebt:has(.datei) { height: 100dvh; }
   font-size: clamp(7rem, 40vw, 14rem); line-height: 1; font-weight: 800; color: var(--accent);
   background: color-mix(in srgb, var(--bg) 80%, transparent);
 }
-.uebeknoepfe > .primaer { flex: 2; }
-.uebeknoepfe > .primaer:has(small) { display: grid; gap: 0; padding: .25rem .5rem; line-height: 1.25; }
+.uebeknoepfe > .naechste { flex: 2; }
+.uebeknoepfe > .naechste:has(small) { display: grid; gap: 0; padding: .25rem .5rem; line-height: 1.25; }
 .uebeknoepfe small { color: inherit; font-weight: 400; }
+
+.liste li:has(.los) { display: flex; align-items: center; }
+.liste li:has(.los) a { flex: 1; min-width: 0; }
+.los { color: var(--accent); margin-right: .375rem; }
+.los svg { fill: currentColor; }
+
+.loopzeiten { display: grid; gap: .125rem; }
+.loopzeile { display: flex; align-items: center; gap: .25rem; }
+.loopzeile > span:first-child { width: 2.25rem; color: var(--muted); }
+.zeitfeld { width: 5rem; min-height: 2.5rem; padding: .25rem; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--surface); border: 2px solid var(--line); border-radius: .5rem; }
+.loopzeile .btn { margin-left: .5rem; }
+.uebe:has(.youtube) .uhr { font-size: clamp(2.75rem, 13vw, 5rem); }
+
+.aufgross { position: absolute; top: .5rem; right: .75rem; color: #fff; background: rgb(0 0 0 / .55); }
+.ecke, .nur-voll { display: none; }
+
+/* Noten im Vollbild: nur Noten, kleiner Timer in der Ecke, Fortschritt als Balken am unteren Rand */
+.vollbild.uebt main { max-width: none; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+.voll header, .voll h1, .voll .uhr, .voll .danach, .voll .aufgross, .voll:not(.bedienung) .uebeknoepfe { display: none; }
+.voll .inhalt { height: 100dvh; }
+.voll .datei { border-radius: 0; }
+.voll .ecke {
+  display: block; position: fixed; top: calc(.5rem + env(safe-area-inset-top)); right: calc(.75rem + env(safe-area-inset-right));
+  min-width: 4.5rem; min-height: 2.75rem; padding: .25rem .75rem; border: 0; border-radius: 1.5rem; cursor: pointer;
+  background: rgb(0 0 0 / .65); color: #fff; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.voll .ecke.fertig { background: var(--done); color: var(--on-accent); }
+.uebe:has(.datei).voll .balken { position: fixed; inset: auto 0 0; height: .375rem; margin: 0; border-radius: 0; background: rgb(0 0 0 / .25); }
+.voll .uebeknoepfe { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(40rem, calc(100vw - 2rem)); padding: .75rem; background: var(--bg); border-radius: 1rem; box-shadow: 0 .25rem 1.5rem rgb(0 0 0 / .4); }
+.voll .nur-voll { display: inline-flex; }
+.voll .uebeknoepfe .btn { font-size: 1rem; padding: .25rem .5rem; }
+.voll .fehler { position: fixed; left: 1rem; top: 1rem; background: var(--bg); padding: .5rem; }
+
+/* Quer gehaltenes Handy: Inhalt links, Uhr und Knöpfe rechts */
+@media (orientation: landscape) and (max-height: 32rem) {
+  body.uebt { height: 100dvh; }
+  .uebt main { min-height: 0; }
+  .uebe:not(.voll) { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto auto auto; column-gap: 1.5rem; min-height: 0; }
+  .uebe:not(.voll) .inhalt { grid-column: 1; grid-row: 1 / -1; min-height: 0; overflow: auto; }
+  .uebe:not(.voll) > :not(.inhalt) { grid-column: 2; }
+  .uebe:not(.voll) h1 { font-size: 1.125rem; margin: .25rem 0; }
+  .uebe:not(.voll) .uhr { align-self: center; font-size: 3.5rem; }
+  .uebe:not(.voll) .balken { margin: .25rem 0 .75rem; }
+  .uebe:not(.voll) .uebeknoepfe .btn { font-size: 1rem; padding: .25rem .5rem; }
+  .video { max-width: calc(62dvh * 16 / 9); }
+  .stufe { font-size: 4rem; }
+  .metronom { gap: .25rem; }
+}
+
+.wahl input { flex: none; }
+.verhalten { margin-top: 1.5rem; }
+.verhalten .wahl + .wahl { margin-top: .5rem; }
