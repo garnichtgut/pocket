@@ -1,6 +1,6 @@
 // Legt alle App-Dateien lokal ab, damit pocket ohne Internet startet.
 // VERSION und FILES schreibt "node tools/version.mjs"; ein Test prüft, dass beides stimmt.
-const VERSION = '729ba2f54320';
+const VERSION = '28e9ad6350ec';
 const FILES = [
   'css/style.css',
   'icons/icon-180.png',
@@ -17,6 +17,7 @@ const FILES = [
   'js/klang.js',
   'js/konto.js',
   'js/lauf.js',
+  'js/metronom.js',
   'js/router.js',
   'js/schluessel.js',
   'js/session.js',
@@ -28,6 +29,7 @@ const FILES = [
   'js/training.js',
   'js/typen/frei.js',
   'js/typen/index.js',
+  'js/typen/metronom.js',
   'js/typen/sticking.js',
   'js/typen/youtube.js',
   'js/views/anmelden.js',
