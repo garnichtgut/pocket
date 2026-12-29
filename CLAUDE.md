@@ -38,4 +38,6 @@ Code, den der Nutzer nicht erklären könnte, kurz erklären, wenn er danach fra
 - Keine Accounts mit sozialen Funktionen, kein Teilen, keine Statistik über das hinaus, was die Spezifikation nennt.
 
 ## Stand
-- 29.12.2026: Gesamtplan freigegeben, Name ist jetzt „pocket“, Spezifikation angepasst (Schritt 0). Noch kein Code. Nächster Bauschritt: 1a.
+- 29.12.2026: Gesamtplan freigegeben, Name ist jetzt „pocket“, Spezifikation angepasst (Schritt 0).
+- 1a fertig: Grundgerüst, vier Themes, PWA mit Offline-Start. Vor jedem Commit `node tools/version.mjs` ausführen, sonst laden die Geräte die neue Version nicht.
+- Nächster Bauschritt: 1b.
