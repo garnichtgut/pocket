@@ -41,4 +41,5 @@ Code, den der Nutzer nicht erklären könnte, kurz erklären, wenn er danach fra
 - 29.12.2026: Gesamtplan freigegeben, Name ist jetzt „pocket“, Spezifikation angepasst (Schritt 0).
 - 1a fertig: Grundgerüst, vier Themes, PWA mit Offline-Start. Vor jedem Commit `node tools/version.mjs` ausführen, sonst laden die Geräte die neue Version nicht.
 - 1b fertig: Katalog mit sechs Kategorien, Status, Anlegen, Bearbeiten, Löschen. Daten liegen in IndexedDB.
-- Nächster Bauschritt: 1c.
+- 1c fertig: Session-Baukasten, Countdown, Tracking, Kalender, Gewichtung. Nach Schließen der App geht die Session pausiert weiter, die Zeit dazwischen zählt nicht.
+- Nächster Bauschritt: 1d (braucht den Supabase-Token).
