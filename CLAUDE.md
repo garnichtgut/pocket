@@ -40,4 +40,5 @@ Code, den der Nutzer nicht erklären könnte, kurz erklären, wenn er danach fra
 ## Stand
 - 29.12.2026: Gesamtplan freigegeben, Name ist jetzt „pocket“, Spezifikation angepasst (Schritt 0).
 - 1a fertig: Grundgerüst, vier Themes, PWA mit Offline-Start. Vor jedem Commit `node tools/version.mjs` ausführen, sonst laden die Geräte die neue Version nicht.
-- Nächster Bauschritt: 1b.
+- 1b fertig: Katalog mit sechs Kategorien, Status, Anlegen, Bearbeiten, Löschen. Daten liegen in IndexedDB.
+- Nächster Bauschritt: 1c.
