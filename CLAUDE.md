@@ -44,4 +44,6 @@ Code, den der Nutzer nicht erklären könnte, kurz erklären, wenn er danach fra
 - 1c fertig: Session-Baukasten, Countdown, Tracking, Kalender, Gewichtung. Nach Schließen der App geht die Session pausiert weiter, die Zeit dazwischen zählt nicht.
 - 1d fertig: Login per persönlichem Schlüssel, Abgleich über die Datenbankfunktion `abgleich` (`supabase/schema.sql`), am echten Server mit zwei Geräten getestet. `.github/workflows/wach.yml` hält das kostenlose Projekt wach.
 - App: https://garnichtgut.github.io/pocket/
-- **Stopp: Prüfpunkt Fundament.** Auf das OK des Nutzers warten, danach Bauschritt 2.
+- Fundament vom Nutzer freigegeben (iPhone ungetestet). Regler rastet, Gewichtung liegt auf der Startseite.
+- 2 fertig: Sticking. Inhaltstypen liegen in `js/typen/`.
+- Nächster Bauschritt: 3.

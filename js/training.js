@@ -79,7 +79,7 @@ export function erstelleTraining(store, neuZeichnen) {
       setze(setzePause(lauf, !lauf.pause, Date.now()));
       if (lauf.pause) displayAus();
       sichereJetzt();
-      neuZeichnen();
+      beimTick(); // nicht neu zeichnen: Video und Click sollen weiterlaufen können
     },
     async weiter() {
       // Schutz vor doppeltem Tippen: überspringt sonst eine ganze Übung.

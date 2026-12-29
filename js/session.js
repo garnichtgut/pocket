@@ -1,10 +1,15 @@
 // Session-Baukasten: Wie viele Übungen, welche Kategorien, wie viel Zeit, welche Übung.
 import { KATEGORIEN, pool } from './katalog.js';
 
-export const MAX_MINUTEN = 120;
+export const MAX_MINUTEN = 180;
+// Rasten des Reglers: vorne fein, hinten grob. Dazwischen und darunter geht es mit + und −.
+export const RASTEN = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 75, 90, 105, 120, 150, 180];
 const ZIEL_MINUTEN = 5;
 
 export const begrenze = m => Math.min(MAX_MINUTEN, Math.max(1, Math.round(Number(m)) || 1));
+
+export const naechsteRaste = minuten => RASTEN.reduce((beste, r, i) =>
+  (Math.abs(r - minuten) < Math.abs(RASTEN[beste] - minuten) ? i : beste), 0);
 
 export function anzahlUebungen(gesamt) {
   if (gesamt <= 5) return 1;

@@ -1,14 +1,15 @@
 import { h } from '../dom.js';
+import { typ as inhaltstyp } from '../typen/index.js';
 import { KATEGORIEN, STATUS, TYPEN, gruppiert, zaehleStatus } from '../katalog.js';
 
 let filter = 'aktiv';
 const typName = id => TYPEN.find(t => t.id === id).name;
 
-export function uebungen({ store, neuZeichnen }, id) {
-  if (id === 'neu') return formular(store, null);
+export function uebungen({ store, neuZeichnen, ablage }, id) {
+  if (id === 'neu') return formular(store, null, ablage);
   if (id) {
     const uebung = store.uebung(id);
-    if (uebung) return formular(store, uebung);
+    if (uebung) return formular(store, uebung, ablage);
   }
   const alle = store.uebungen();
   const anzahl = zaehleStatus(alle);
@@ -30,14 +31,22 @@ export function uebungen({ store, neuZeichnen }, id) {
   ];
 }
 
-const auswahl = (name, label, liste, wert) => h('label', { class: 'feld' }, label,
-  h('select', { name }, liste.map(x => h('option', { value: x.id, selected: x.id === wert }, x.name))));
+const auswahl = (name, label, liste, wert, onchange) => h('label', { class: 'feld' }, label,
+  h('select', { name, onchange }, liste.map(x => h('option', { value: x.id, selected: x.id === wert }, x.name))));
 
-function formular(store, uebung) {
+function formular(store, uebung, ablage) {
+  const felder = h('div', { class: 'formular' });
+  const zeigeFelder = id => felder.replaceChildren(...inhaltstyp(id).felder(id === uebung?.typ ? uebung.inhalt : {}, ablage));
+  zeigeFelder(uebung?.typ ?? 'frei');
+  let speichert = false;
   const fehler = h('p', { class: 'fehler', role: 'alert' });
   const zurueck = () => { location.hash = '#uebungen'; };
   const versuche = async aktion => {
+    if (speichert) return;
+    speichert = true;
+    fehler.textContent = '';
     try { await aktion(); zurueck(); } catch (e) { fehler.textContent = e.message || 'Speichern hat nicht geklappt. Versuch es noch einmal.'; }
+    speichert = false;
   };
   const dialog = uebung && h('dialog', {},
     h('p', {}, `„${uebung.name}“ löschen?`),
@@ -52,14 +61,20 @@ function formular(store, uebung) {
       class: 'formular', novalidate: true,
       onsubmit: event => {
         event.preventDefault();
-        const werte = Object.fromEntries(new FormData(event.target));
-        versuche(() => store.speichereUebung({ ...uebung, ...werte }));
+        const form = event.target;
+        const { name, kategorie, typ, status } = Object.fromEntries(new FormData(form));
+        versuche(async () => {
+          if (!name.trim()) throw new Error('Gib der Übung einen Namen.');
+          const inhalt = await inhaltstyp(typ).lies(form, typ === uebung?.typ ? uebung.inhalt : {}, ablage);
+          await store.speichereUebung({ ...uebung, name, kategorie, typ, status, inhalt });
+        });
       },
     },
     h('label', { class: 'feld' }, 'Name',
       h('input', { name: 'name', value: uebung?.name ?? '', maxlength: 120, autocomplete: 'off', enterkeyhint: 'done' })),
     auswahl('kategorie', 'Kategorie', KATEGORIEN, uebung?.kategorie ?? 'technik'),
-    auswahl('typ', 'Typ', TYPEN, uebung?.typ ?? 'frei'),
+    auswahl('typ', 'Typ', TYPEN, uebung?.typ ?? 'frei', e => zeigeFelder(e.target.value)),
+    felder,
     h('fieldset', {},
       h('legend', {}, 'Status'),
       STATUS.map(s => h('label', { class: 'wahl' },

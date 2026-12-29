@@ -1,7 +1,9 @@
 import { h } from '../dom.js';
 import { KATEGORIEN } from '../katalog.js';
 import { abgelaufen, anzeige, schritt } from '../lauf.js';
-import { MAX_MINUTEN, aendereMinuten, begrenze, plane, reroll, schalte, zuletztGeuebt } from '../session.js';
+import { MAX_MINUTEN, RASTEN, aendereMinuten, begrenze, naechsteRaste, plane, reroll, schalte, zuletztGeuebt } from '../session.js';
+import { typ } from '../typen/index.js';
+import { gewichtung as gewichtungsdialog } from './gewichtung.js';
 
 let plan = null;
 const katName = id => KATEGORIEN.find(k => k.id === id).name;
@@ -12,7 +14,6 @@ const symbol = pfad => {
 };
 
 export function ueben(app) {
-  app.training.beiTick(() => {});
   if (app.training.laeuft()) return uebeansicht(app);
   if (app.training.fertig()) return abschluss(app);
   return baukasten(app);
@@ -31,8 +32,8 @@ function baukasten({ store, training, neuZeichnen }) {
 
   const zahl = h('output', { class: 'gesamt', for: 'dauer' });
   const regler = h('input', {
-    id: 'dauer', type: 'range', min: 1, max: MAX_MINUTEN, step: 1, 'aria-label': 'Übezeit in Minuten',
-    oninput: () => stelle(regler.value), onchange: merke,
+    id: 'dauer', type: 'range', min: 0, max: RASTEN.length - 1, step: 1, 'aria-label': 'Übezeit in Minuten',
+    oninput: () => stelle(RASTEN[regler.value]), onchange: merke,
   });
   const liste = h('ul', { class: 'plan' });
   const start = h('button', { type: 'button', class: 'btn primaer gross', onclick: () => { const p = plan; plan = null; training.starte(p); } }, 'Los geht’s');
@@ -43,7 +44,8 @@ function baukasten({ store, training, neuZeichnen }) {
   function aktualisiere() {
     const fokus = document.activeElement?.dataset?.fokus;
     zahl.replaceChildren(String(plan.gesamt), h('small', {}, ' min'));
-    regler.value = plan.gesamt;
+    regler.value = naechsteRaste(plan.gesamt);
+    regler.setAttribute('aria-valuetext', `${plan.gesamt} Minuten`);
     start.disabled = !plan.zeilen.some(z => z.minuten);
     liste.replaceChildren(...plan.zeilen.map(zeile));
     if (fokus) liste.querySelector(`[data-fokus="${fokus}"]`)?.focus();
@@ -67,6 +69,7 @@ function baukasten({ store, training, neuZeichnen }) {
         h('button', { type: 'button', class: 'rund', 'aria-label': `${name}: 1 Minute mehr`, disabled: plan.gesamt >= MAX_MINUTEN, 'data-fokus': `p-${z.kategorie}`, onclick: () => setze(aendereMinuten(plan, z.kategorie, 1)) }, '+')));
   }
   aktualisiere();
+  const dialog = gewichtungsdialog(store, neuZeichnen);
 
   const offen = training.unterbrochen();
   return [
@@ -80,21 +83,33 @@ function baukasten({ store, training, neuZeichnen }) {
       h('button', { type: 'button', class: 'rund', 'aria-label': '1 Minute weniger', onclick: () => { stelle(plan.gesamt - 1); merke(); } }, '−'),
       zahl,
       h('button', { type: 'button', class: 'rund', 'aria-label': '1 Minute mehr', onclick: () => { stelle(plan.gesamt + 1); merke(); } }, '+')),
-    regler, liste,
+    regler,
+    h('div', { class: 'planleiste' }, h('span', { class: 'muted' }, 'Antippen schaltet an und aus'),
+      h('button', { type: 'button', class: 'btn klein', onclick: () => dialog.showModal() }, 'Gewichtung')),
+    liste, dialog,
     h('div', { class: 'start' }, start),
   ];
 }
 
-function uebeansicht({ training }) {
+function uebeansicht(app) {
+  const { training, store } = app;
   const lauf = training.lauf();
   const s = schritt(lauf);
   const danach = lauf.schritte[lauf.index + 1];
+  const inhalt = typ(s.uebung.typ).zeige(s.uebung, app.ablage, store);
+  const pauseknopf = h('button', { type: 'button', class: 'btn gross', onclick: () => training.pause() });
+  let pausiert = null;
   const uhr = h('div', { class: 'uhr', role: 'timer' });
   const balken = h('div', { class: 'balken' }, h('i'));
   const warnung = h('p', { class: 'fehler', role: 'alert' });
   const zeige = () => {
     const l = training.lauf();
     if (!l) return;
+    if (l.pause !== pausiert) {
+      if (pausiert !== null || l.pause) inhalt.pause?.(l.pause);
+      pausiert = l.pause;
+      pauseknopf.textContent = pausiert ? 'Weiterüben' : 'Pause';
+    }
     uhr.textContent = anzeige(l);
     uhr.classList.toggle('fertig', abgelaufen(l));
     balken.firstChild.style.width = `${Math.min(100, 100 * l.gezaehlt / schritt(l).soll)}%`;
@@ -102,15 +117,16 @@ function uebeansicht({ training }) {
   };
   zeige();
   training.beiTick(zeige);
+  app.beimVerlassen(() => { training.beiTick(() => {}); inhalt.ende?.(); });
   return [h('section', { class: 'uebe' },
     h('header', {},
       h('span', {}, `${katName(s.kategorie)} · ${lauf.index + 1} von ${lauf.schritte.length}`),
       h('button', { type: 'button', class: 'btn leise', onclick: () => training.beende() }, 'Session beenden')),
     h('h1', {}, s.uebung.name),
-    h('div', { class: 'inhalt' }),
+    h('div', { class: 'inhalt' }, inhalt.el),
     warnung, uhr, balken,
     h('div', { class: 'knopfreihe' },
-      h('button', { type: 'button', class: 'btn gross', onclick: () => training.pause() }, lauf.pause ? 'Weiterüben' : 'Pause'),
+      pauseknopf,
       h('button', { type: 'button', class: 'btn primaer gross', onclick: () => training.weiter() }, danach ? 'Weiter' : 'Fertig')),
     h('p', { class: 'muted danach' }, danach ? `Danach: ${katName(danach.kategorie)} – ${danach.uebung.name}` : 'Letzte Übung'))];
 }

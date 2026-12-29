@@ -7,7 +7,7 @@ Stand 29.12.2026. Die Entscheidungen stammen vom Nutzer. Mit *(Claude)* markiert
 **Designprinzip gegen Bloat** (Nutzer): Ein Workflow für alle Übungen, keine Verzweigungen in der Bedienung. Übungen unterscheiden sich nur im Inhaltstyp.
 
 ## Workflow einer Session
-1. **Übezeit einstellen** (gerundet auf 1 Minute).
+1. **Übezeit einstellen** (1 bis 180 min). Der Regler rastet in 5er-Schritten von 5 bis 60, dann bei 75, 90, 105, 120, 150 und 180. Mit +/− geht es minutengenau, auch unter 5.
 2. Die App **teilt die Zeit auf die Kategorien auf**, nach der eigenen Gewichtung. Ziel sind alle 6 Kategorien mit etwa 5 min pro Übung. Bei wenig Zeit werden es weniger Übungen, möglichst mindestens 3 mit je mindestens 3 min:
 
    | Übezeit | Übungen |
@@ -21,7 +21,7 @@ Stand 29.12.2026. Die Entscheidungen stammen vom Nutzer. Mit *(Claude)* markiert
 
    - Bei 1 oder 2 Übungen fällt Warmup weg, ab 3 Übungen ist es dabei. Die übrigen Plätze bekommen die Kategorien, die am längsten nicht dran waren *(Claude)*.
    - Kategorien ohne aktive Übung sind ausgegraut und bekommen keine Zeit.
-   - Gewichtung und letzte Übezeit bleiben gespeichert.
+   - Gewichtung und letzte Übezeit bleiben gespeichert. Die Gewichtung stellt man direkt auf der Startseite ein.
 3. **Kategorie antippen** = deaktivieren bzw. wieder aktivieren (deaktiviert = ausgegraut). Mit **+/−** lässt sich pro Kategorie Zeit hinzufügen oder abziehen, in 1-Minuten-Schritten. Beim Deaktivieren bleibt die Gesamtzeit gleich und verteilt sich auf die übrigen Kategorien. Bei +/− ändert sich nur diese Kategorie, die Gesamtzeit geht mit. +/− gilt nur für die aktuelle Session. Sobald man eine Kategorie antippt oder +/− nutzt, gilt diese Eingabe: Ändert man danach die Übezeit, bleiben Auswahl und Verhältnis gleich.
 4. Pro Kategorie wird **automatisch eine Übung gezogen**, zufällig aus den aktiven Übungen dieser Kategorie *(Claude: Zufall, die gerade gezogene ist ausgeschlossen)*. Pro Kategorie gibt es einen **Reroll**.
 5. **Üben mit Countdown** pro Übung. Ist der Countdown abgelaufen:

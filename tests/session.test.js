@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { KATEGORIEN } from '../js/katalog.js';
-import { aendereMinuten, anzahlUebungen, plane, reroll, schalte, verteile, ziehe, zuletztGeuebt } from '../js/session.js';
+import { RASTEN, aendereMinuten, anzahlUebungen, naechsteRaste, plane, reroll, schalte, verteile, ziehe, zuletztGeuebt } from '../js/session.js';
 
 const gewichte = Object.fromEntries(KATEGORIEN.map(k => [k.id, k.gewicht]));
 const uebungen = KATEGORIEN.flatMap(k => [1, 2, 3].map(n => ({ id: `${k.id}${n}`, name: 'x', kategorie: k.id, typ: 'frei', status: 'aktiv' })));
@@ -10,8 +10,8 @@ const summe = p => p.zeilen.reduce((s, z) => s + z.minuten, 0);
 const an = p => p.zeilen.filter(z => z.minuten).map(z => z.kategorie);
 const minuten = (p, k) => p.zeilen.find(z => z.kategorie === k).minuten;
 
-test('Von 1 bis 120 min: Summe stimmt, Anzahl stimmt, keine Übung unter 3 min', () => {
-  for (let m = 1; m <= 120; m++) {
+test('Von 1 bis 180 min: Summe stimmt, Anzahl stimmt, keine Übung unter 3 min', () => {
+  for (let m = 1; m <= 180; m++) {
     const p = plan(m);
     assert.equal(summe(p), m, `${m} min`);
     assert.equal(an(p).length, anzahlUebungen(m), `${m} min`);
@@ -121,7 +121,7 @@ test('Alles aus bleibt aus, ohne Eingabe wählt die App weiter selbst', () => {
   assert.equal(an(plan(30, { vorher: plan(9) })).length, 6);
 });
 
-test('+/− ändert nur diese Kategorie und die Gesamtzeit, nie unter 1 oder über 120', () => {
+test('+/− ändert nur diese Kategorie und die Gesamtzeit, nie unter 1 oder über 180', () => {
   const p = plan(30);
   const q = aendereMinuten(p, 'technik', 1);
   assert.equal(q.gesamt, 31);
@@ -130,7 +130,7 @@ test('+/− ändert nur diese Kategorie und die Gesamtzeit, nie unter 1 oder üb
   assert.equal(plan(1).zeilen.filter(z => z.minuten).length, 1);
   const eine = plan(1);
   assert.equal(aendereMinuten(eine, an(eine)[0], -1), eine);
-  assert.equal(aendereMinuten(plan(120), 'technik', 1).gesamt, 120);
+  assert.equal(aendereMinuten(plan(180), "technik", 1).gesamt, 180);
 });
 
 test('Reroll zieht nie die gleiche Übung, außer es gibt nur eine', () => {
@@ -139,4 +139,13 @@ test('Reroll zieht nie die gleiche Übung, außer es gibt nur eine', () => {
   assert.equal(ziehe(drei.slice(0, 1), drei[0].id), drei[0].id);
   assert.equal(ziehe([], null), null);
   assert.equal(new Set([0, 0.4, 0.99].map(z => ziehe(drei, null, () => z))).size, 3);
+});
+
+test('Regler: 5 min bis 3 h, hinten gröber, Zwischenwerte zeigen die nächste Raste', () => {
+  assert.deepEqual([RASTEN[0], RASTEN.at(-1)], [5, 180]);
+  assert.ok(RASTEN.every((r, i) => !i || r > RASTEN[i - 1]));
+  RASTEN.forEach((r, i) => assert.equal(naechsteRaste(r), i));
+  assert.equal(RASTEN[naechsteRaste(1)], 5);
+  assert.equal(RASTEN[naechsteRaste(33)], 35);
+  assert.equal(RASTEN[naechsteRaste(170)], 180);
 });

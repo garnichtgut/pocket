@@ -15,13 +15,16 @@ import { uebungen } from './views/uebungen.js';
 
 const views = { ueben, uebungen, kalender, einstellungen };
 const view = document.getElementById('view');
-const app = { store: null, training: null, neuZeichnen: zeichne, abmelden, sync: { text: () => syncText } };
+let verlassen = () => {};
+const app = { store: null, training: null, ablage: null, beimVerlassen: fn => { verlassen = fn; }, neuZeichnen: zeichne, abmelden, sync: { text: () => syncText } };
 let abgleich = async () => false;
 let syncText = '';
 let syncTimer = null;
 let vorgabe = null;
 
 function zeichne() {
+  verlassen();
+  verlassen = () => {};
   const gast = !app.store.schluessel();
   const route = parseRoute(location.hash);
   document.body.classList.toggle('gast', gast);
