@@ -15,6 +15,12 @@ export async function oeffneDb(name = 'pocket') {
   return {
     alle: store => fertig(db.transaction(store).objectStore(store).getAll()),
     lies: (store, key) => fertig(db.transaction(store).objectStore(store).get(key)),
+    leere: () => new Promise((resolve, reject) => {
+      const tx = db.transaction(STORES, 'readwrite');
+      tx.oncomplete = () => resolve();
+      tx.onerror = tx.onabort = () => reject(tx.error);
+      for (const s of STORES) tx.objectStore(s).clear();
+    }),
     // Schreibt alles oder nichts. Fertig erst, wenn der Browser die Daten übernommen hat.
     schreibe: aufgaben => new Promise((resolve, reject) => {
       const tx = db.transaction([...new Set(aufgaben.map(a => a.store))], 'readwrite', { durability: 'strict' });
@@ -34,6 +40,7 @@ export function speicherDb() {
   return {
     alle: async store => structuredClone([...daten[store].values()]),
     lies: async (store, key) => structuredClone(daten[store].get(key)),
+    leere: async () => { for (const s of STORES) daten[s].clear(); },
     schreibe: async aufgaben => {
       for (const { store, key, wert } of aufgaben) {
         if (wert === undefined) daten[store].delete(key);

@@ -4,7 +4,7 @@ import { KATEGORIEN, STARTKATALOG, pruefeUebung } from './katalog.js';
 
 const STANDARD = { dauer: 30, gewichte: Object.fromEntries(KATEGORIEN.map(k => [k.id, k.gewicht])), geaendert: 0 };
 
-export async function erstelleStore(db, { jetzt = Date.now, neueId = () => crypto.randomUUID() } = {}) {
+export async function erstelleStore(db, { jetzt = Date.now, neueId = () => crypto.randomUUID(), beiAenderung = () => {} } = {}) {
   if (!(await db.lies('kv', 'startkatalog'))) {
     const da = new Set((await db.alle('uebungen')).map(u => u.id));
     await db.schreibe([
@@ -24,12 +24,60 @@ export async function erstelleStore(db, { jetzt = Date.now, neueId = () => crypt
     const neu = { ...uebung, geaendert: Math.max(jetzt(), vorher + 1), offen: true };
     await db.schreibe([{ store: 'uebungen', key: neu.id, wert: neu }]);
     uebungen.set(neu.id, neu);
+    beiAenderung();
     return neu;
   }
 
   const stempel = vorher => Math.max(jetzt(), (vorher?.geaendert ?? 0) + 1);
 
+  let stand = (await db.lies('kv', 'stand')) ?? 0;
+  const tabellen = { uebung: ['uebungen', uebungen], eintrag: ['eintraege', eintraege] };
+  const lokal = (art, id) => (art === 'einstellungen' ? einstellungen : tabellen[art]?.[1].get(id));
+  const ablage = (art, id, wert) => (art === 'einstellungen'
+    ? { store: 'kv', key: 'einstellungen', wert } : { store: tabellen[art][0], key: id, wert });
+  const merke = (art, id, wert) => { if (art === 'einstellungen') einstellungen = wert; else tabellen[art][1].set(id, wert); };
+
+  let schluessel = (await db.lies('kv', 'schluessel')) ?? null;
+
   return {
+    schluessel: () => schluessel,
+    async setzeSchluessel(neu) {
+      await db.schreibe([{ store: 'kv', key: 'schluessel', wert: neu }]);
+      schluessel = neu;
+    },
+    leere: () => db.leere(),
+    stand: () => stand,
+    // Alles, was der Server noch nicht bestätigt hat.
+    offene() {
+      const paket = (art, id, { offen, ...inhalt }) => ({ art, id, inhalt, geaendert: inhalt.geaendert });
+      return [
+        ...[...uebungen.values()].filter(x => x.offen).map(x => paket('uebung', x.id, x)),
+        ...[...eintraege.values()].filter(x => x.offen).map(x => paket('eintrag', x.id, x)),
+        ...(einstellungen.offen ? [paket('einstellungen', 'einstellungen', einstellungen)] : []),
+      ];
+    },
+    // Übernimmt die Serverantwort. Was währenddessen lokal geändert wurde, bleibt offen und gewinnt.
+    async uebernimm(gesendet, { zeilen, stand: neuerStand }) {
+      const neu = new Map();
+      for (const { art, id, geaendert } of gesendet) {
+        const da = lokal(art, id);
+        if (da?.geaendert === geaendert) neu.set(`${art}/${id}`, { art, id, wert: { ...da, offen: false } });
+      }
+      let anderes = false;
+      for (const { art, id, inhalt, geaendert } of zeilen) {
+        if (art !== 'einstellungen' && !tabellen[art]) continue; // von einer neueren App-Version
+        if (geaendert <= (lokal(art, id)?.geaendert ?? -1)) continue;
+        neu.set(`${art}/${id}`, { art, id, wert: { ...inhalt, geaendert, offen: false } });
+        anderes = true;
+      }
+      const werte = [...neu.values()];
+      const vorher = werte.map(w => lokal(w.art, w.id)?.geaendert);
+      await db.schreibe([...werte.map(w => ablage(w.art, w.id, w.wert)), { store: 'kv', key: 'stand', wert: neuerStand }]);
+      werte.forEach((w, i) => { if (lokal(w.art, w.id)?.geaendert === vorher[i]) merke(w.art, w.id, w.wert); });
+      stand = neuerStand;
+      return anderes;
+    },
+
     eintraege: () => [...eintraege.values()],
     einstellungen: () => einstellungen,
     lauf: () => lauf,
@@ -38,6 +86,7 @@ export async function erstelleStore(db, { jetzt = Date.now, neueId = () => crypt
       const neu = { ...einstellungen, ...aenderung, geaendert: stempel(einstellungen), offen: true };
       einstellungen = neu; // Regler sollen sofort reagieren; bei einem Fehler gilt der Wert bis zum Schließen.
       await db.schreibe([{ store: 'kv', key: 'einstellungen', wert: neu }]);
+      beiAenderung();
     },
 
     // Stand der Session und Übeeintrag werden zusammen gesichert, damit nie nur eines davon da ist.
@@ -51,7 +100,7 @@ export async function erstelleStore(db, { jetzt = Date.now, neueId = () => crypt
       }
       await db.schreibe(aufgaben);
       lauf = neuerLauf;
-      if (neu) eintraege.set(neu.id, neu);
+      if (neu) { eintraege.set(neu.id, neu); beiAenderung(); }
     },
 
     async speichereNotiz(id, notiz) {
@@ -60,6 +109,7 @@ export async function erstelleStore(db, { jetzt = Date.now, neueId = () => crypt
       const neu = { ...vorher, notiz: notiz.trim(), geaendert: stempel(vorher), offen: true };
       await db.schreibe([{ store: 'eintraege', key: id, wert: neu }]);
       eintraege.set(id, neu);
+      beiAenderung();
     },
 
     uebungen: () => [...uebungen.values()],

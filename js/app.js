@@ -1,31 +1,82 @@
 import { h } from './dom.js';
 import { oeffneDb } from './db.js';
+import { SITZUNG, erstelleSende } from './konto.js';
 import { parseRoute } from './router.js';
+import { liesSchluessel } from './schluessel.js';
 import { erstelleStore } from './store.js';
+import { erstelleSync } from './sync.js';
 import { applyTheme } from './theme.js';
+import { erstelleTraining } from './training.js';
+import { anmelden } from './views/anmelden.js';
 import { einstellungen } from './views/einstellungen.js';
-import { uebungen } from './views/uebungen.js';
 import { kalender } from './views/kalender.js';
 import { ueben } from './views/ueben.js';
-import { erstelleTraining } from './training.js';
+import { uebungen } from './views/uebungen.js';
 
-const views = {
-  ueben,
-  uebungen,
-  kalender,
-  einstellungen,
-};
-const app = { store: null, training: null, neuZeichnen: zeichne };
+const views = { ueben, uebungen, kalender, einstellungen };
 const view = document.getElementById('view');
+const app = { store: null, training: null, neuZeichnen: zeichne, abmelden, sync: { text: () => syncText } };
+let abgleich = async () => false;
+let syncText = '';
+let syncTimer = null;
+let vorgabe = null;
 
 function zeichne() {
+  const gast = !app.store.schluessel();
   const route = parseRoute(location.hash);
-  document.body.classList.toggle('uebt', route.name === 'ueben' && app.training.laeuft());
-  view.replaceChildren(...views[route.name](app, route.param).flat().filter(Boolean));
+  document.body.classList.toggle('gast', gast);
+  document.body.classList.toggle('uebt', !gast && route.name === 'ueben' && app.training.laeuft());
+  const inhalt = gast ? anmelden({ angemeldet, vorgabe }) : views[route.name](app, route.param);
+  vorgabe = null;
+  view.replaceChildren(...inhalt.flat().filter(Boolean));
   for (const a of document.querySelectorAll('.tabs a, .icon-btn')) {
     if (a.getAttribute('href') === `#${route.name}`) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
+}
+
+// Link mit Schlüssel geöffnet: Schlüssel übernehmen und aus der Adresszeile entfernen.
+function liesLink() {
+  if (!location.hash.includes('schluessel=')) return;
+  const schluessel = liesSchluessel(location.hash);
+  history.replaceState(null, '', `${location.pathname}#ueben`);
+  if (!app.store.schluessel()) vorgabe = schluessel ?? 'unvollständig';
+  else if (schluessel !== app.store.schluessel()) alert('Auf diesem Gerät ist schon ein anderer Schlüssel angemeldet. Melde ihn zuerst in den Einstellungen ab.');
+}
+
+async function angemeldet(schluessel, { zeigen = true } = {}) {
+  if (app.store.schluessel() !== schluessel) {
+    await app.store.setzeSchluessel(schluessel);
+    navigator.storage?.persist?.().catch(() => {}); // bittet den Browser, die Daten nicht aufzuräumen
+    await abgleich();
+  }
+  if (zeigen) { zeichne(); scrollTo(0, 0); }
+}
+
+async function abmelden() {
+  if (app.training.laeuft()) throw new Error('Beende zuerst deine Session.');
+  if (!(await abgleich()) || app.store.offene().length) throw new Error('Noch ist nicht alles online gesichert. Verbinde dich mit dem Internet und versuch es noch einmal.');
+  await app.store.leere();
+  localStorage.removeItem(SITZUNG);
+  location.reload();
+}
+
+function planeAbgleich(ms = 1500) {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { if (app.store?.schluessel() && navigator.onLine) abgleich(); }, ms);
+}
+
+function zeigeSync(status, fehler) {
+  if (fehler) console.warn('Abgleich:', fehler.message);
+  syncText = { laeuft: 'Wird abgeglichen …', ok: 'Alles ist online gesichert.', fehler: 'Gerade keine Verbindung. Deine Daten sind auf diesem Gerät gesichert und werden später abgeglichen.' }[status];
+  const el = document.getElementById('syncstatus');
+  if (el) el.textContent = syncText;
+}
+
+// Neues von anderen Geräten zeigen, aber nie mitten im Üben oder Tippen.
+function zeigeNeues() {
+  if (app.training.laeuft() || parseRoute(location.hash).param || document.activeElement?.matches('input') || document.querySelector('dialog[open]')) return;
+  zeichne();
 }
 
 applyTheme(document.documentElement.dataset.theme, { save: false });
@@ -34,10 +85,16 @@ if ('serviceWorker' in navigator) {
 }
 
 try {
-  app.store = await erstelleStore(await oeffneDb());
+  app.store = await erstelleStore(await oeffneDb(), { beiAenderung: () => planeAbgleich() });
   app.training = erstelleTraining(app.store, zeichne);
-  addEventListener('hashchange', () => { zeichne(); scrollTo(0, 0); });
+  abgleich = erstelleSync(app.store, erstelleSende(() => app.store.schluessel()), { beiStatus: zeigeSync, beiNeuem: zeigeNeues });
+  liesLink();
+  addEventListener('hashchange', () => { liesLink(); zeichne(); scrollTo(0, 0); });
+  addEventListener('online', () => planeAbgleich(0));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) planeAbgleich(0); });
+  setInterval(() => { if (!document.hidden) planeAbgleich(0); }, 60_000);
   zeichne();
+  planeAbgleich(0);
 } catch (err) {
   console.error(err);
   view.replaceChildren(

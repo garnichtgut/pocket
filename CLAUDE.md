@@ -42,4 +42,6 @@ Code, den der Nutzer nicht erklären könnte, kurz erklären, wenn er danach fra
 - 1a fertig: Grundgerüst, vier Themes, PWA mit Offline-Start. Vor jedem Commit `node tools/version.mjs` ausführen, sonst laden die Geräte die neue Version nicht.
 - 1b fertig: Katalog mit sechs Kategorien, Status, Anlegen, Bearbeiten, Löschen. Daten liegen in IndexedDB.
 - 1c fertig: Session-Baukasten, Countdown, Tracking, Kalender, Gewichtung. Nach Schließen der App geht die Session pausiert weiter, die Zeit dazwischen zählt nicht.
-- Nächster Bauschritt: 1d (braucht den Supabase-Token).
+- 1d fertig: Login per persönlichem Schlüssel, Abgleich über die Datenbankfunktion `abgleich` (`supabase/schema.sql`), am echten Server mit zwei Geräten getestet. `.github/workflows/wach.yml` hält das kostenlose Projekt wach.
+- App: https://garnichtgut.github.io/pocket/
+- **Stopp: Prüfpunkt Fundament.** Auf das OK des Nutzers warten, danach Bauschritt 2.

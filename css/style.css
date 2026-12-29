@@ -173,3 +173,11 @@ details > small { display: block; min-height: 1.5rem; padding: .25rem 0; }
 .punkte { display: flex; gap: .25rem; }
 .punkte i { width: .625rem; height: .625rem; border-radius: 50%; border: 2px solid var(--muted); }
 .punkte i.voll { background: var(--accent); border-color: var(--accent); }
+
+.gast .tabs, .gast .top .icon-btn { display: none; }
+.anmelden { display: grid; gap: 1.25rem; max-width: 28rem; margin: 2rem auto 0; }
+.anmelden h1, .anmelden p { margin: 0; }
+.anmelden form { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.schluessel { display: grid; gap: .5rem; padding: 1rem; background: var(--surface); border-radius: .75rem; }
+.schluessel code { font: 600 1.0625rem/1.6 ui-monospace, Menlo, Consolas, monospace; text-align: center; overflow-wrap: anywhere; user-select: all; }
+.schluessel small { min-height: 1.25rem; text-align: center; }
