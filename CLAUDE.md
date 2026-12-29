@@ -1,4 +1,4 @@
-# stickshift – Anweisungen für Claude Code
+# pocket – Anweisungen für Claude Code
 
 Drum-Übe-App im Browser (Handy, iPad, Laptop, synchron). Ziel: **Üben ohne Planungshürde.** Übezeit einstellen, die App stellt die Session aus aktiven Übungen zusammen, Countdown, alles wird automatisch getrackt.
 Was die App können soll: `docs/spezifikation.md`. Was sie nicht können soll: Abschnitt „Nicht-Ziele“ unten. **Bei Widerspruch gilt die Spezifikation. Bei Unklarheit fragen, nicht raten.**
@@ -13,11 +13,11 @@ Was die App können soll: `docs/spezifikation.md`. Was sie nicht können soll: A
 - Supabase (Datenbank, Login, Dateispeicher, Region Frankfurt). Die JS-Bibliothek kommt per CDN mit fester Version.
 - PWA (Manifest + Service Worker), gehostet auf GitHub Pages.
 - Logik (Zeitaufteilung, Ziehen und Reroll, Tracking, Kalender) liegt in reinen Funktionen ohne DOM. So lässt sie sich testen.
-- Tests mit dem eingebauten Test-Runner von Node (`node --test`), ohne Abhängigkeiten.
-- Metronom-Muster werden **als Daten** gespeichert, als Liste mit einer Unterteilung pro Takt (Pyramide: `1,2,3,4,5,6,7,8,7,6,5,4,3,2`). Einen Editor in der App gibt es vorerst nicht, neue Muster werden über Claude angelegt.
+- Tests mit dem eingebauten Test-Runner von Node (`node --test`), ohne Abhängigkeiten. Browser-Tests laufen mit Playwright, nur lokal und außerhalb des Repos.
+- Metronom-Muster werden **als Daten** gespeichert, als Liste mit einer Unterteilung pro Takt, die jeden Viertelpuls dieses 4/4-Takts unterteilt (Pyramide: `1,2,3,4,5,6,7,8,7,6,5,4,3,2`). Einen Editor in der App gibt es vorerst nicht, neue Muster werden über Claude angelegt.
 
 ## Sicherheit (öffentliches Repo)
-- **Nie** Passwörter, Zugangsdaten, Service-Keys oder Nutzerdateien ins Repo. Erlaubt ist nur der öffentliche Supabase-Anon-Key.
+- **Nie** Passwörter, Zugangsdaten, Service-Keys oder Nutzerdateien ins Repo. Erlaubt ist nur der öffentliche Supabase-Anon-Key. Der Supabase-Access-Token liegt außerhalb des Repos unter `~/.config/` und wird nie ausgegeben.
 - Jede Tabelle und jeder Speicher-Bucket hat Row Level Security: Jeder Account sieht nur seine eigenen Daten.
 
 ## Arbeitsweise (Schleife)
@@ -27,14 +27,15 @@ Was die App können soll: `docs/spezifikation.md`. Was sie nicht können soll: A
 3. Nach **jedem** Bauschritt die Tests ausführen (alle müssen grün sein). Dann **ein Commit pro Bauschritt**, die Commit-Nachricht nennt den Schritt.
 4. **Zwei Prüfpunkte des Nutzers, an denen gestoppt wird:**
    - **nach 1d (Fundament)**: sagen, was er auf welchem Gerät prüfen soll, und auf sein OK warten
-   - **nach 5 (fertiges Produkt)**: Praxistest
+   - **nach 5 (Alpha)**: Praxistest, danach mehrere Feedbackrunden bis zur Beta und zum fertigen Projekt
+   Claude testet alles Technische (Tests, Datenverlust, Sync), der Nutzer alles Subjektive.
 5. Den Abschnitt „Stand“ unten nach jedem Bauschritt aktualisieren.
 Code, den der Nutzer nicht erklären könnte, kurz erklären, wenn er danach fragt. Keine Funktion bauen, die nicht in der Spezifikation steht. Wenn eine Idee sinnvoll erscheint: vorschlagen, nicht bauen.
 
 ## Nicht-Ziele
 - Keine Notation mit Soundausgabe, keine Transkription, keine Audioanalyse des eigenen Spiels.
-- Keine Push-Erinnerungen, keine Ziele pro Übung, keine Notizen (vorerst).
+- Keine Push-Erinnerungen, keine Ziele pro Übung.
 - Keine Accounts mit sozialen Funktionen, kein Teilen, keine Statistik über das hinaus, was die Spezifikation nennt.
 
 ## Stand
-- 29.12.2026: Repo angelegt, noch kein Code. Nächster Bauschritt: 1 (Kern).
+- 29.12.2026: Gesamtplan freigegeben, Name ist jetzt „pocket“, Spezifikation angepasst (Schritt 0). Noch kein Code. Nächster Bauschritt: 1a.
